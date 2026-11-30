@@ -1,0 +1,29 @@
+.mer { max-width: 900px; margin: 0 auto; }
+.box { background: #fff; border-radius: 12px; padding: 16px; margin: 14px 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.box h2 { margin: 0 0 8px; color: var(--primary); font-size: 1.1rem; }
+.box.warn { border-left: 6px solid #e0a100; background: #fffaf0; }
+.stats { display: flex; gap: 24px; flex-wrap: wrap; }
+.stats b { display: block; font-size: 1.5rem; color: var(--primary); }
+.stats span, .muted, small { color: #5b6479; font-size: .85rem; }
+.low { font-size: .9rem; }
+.bar { position: relative; height: 14px; background: #e4e9f2; border-radius: 7px; overflow: hidden; margin: 10px 0 4px; }
+.bar i { position: absolute; top: 0; bottom: 0; }
+.bar .used { left: 0; background: var(--primary); }
+.bar .new { background: var(--accent); }
+.bar .bad { background: #d33; }
+.threads { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.thread { background: var(--bg); border-radius: 8px; padding: 8px; max-height: 320px; overflow: auto; }
+.thread h3 { margin: 0 0 6px; font-size: .95rem; }
+.thread p { margin: 4px 0; padding: 6px 10px; border-radius: 10px; font-size: .85rem; max-width: 92%; }
+.thread p.merchant { background: var(--accent); color: #fff; margin-left: auto; }
+.thread p.distributor { background: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th, td { text-align: left; padding: 6px; border-bottom: 1px solid #e4e9f2; vertical-align: top; }
+.why { color: #3b4560; }
+.upsell td { color: #5b6479; font-style: italic; }
+.tag { padding: 2px 8px; border-radius: 10px; font-size: .8rem; background: #e4e9f2; }
+.tag.placed { background: #d6f5dd; } .tag.pending { background: #fff0c2; } .tag.rejected { background: #ffd9d9; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.form label { display: flex; flex-direction: column; font-size: .85rem; gap: 4px; }
+button:disabled { opacity: .5; cursor: default; }
+button { margin: 6px 0; }
