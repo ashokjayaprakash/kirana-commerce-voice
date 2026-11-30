@@ -210,5 +210,5 @@ read-back. The UI reads `lk.agent.state` (listening | thinking | speaking) from 
 | T12 Docs + smoke | Haiku | T11 | `README.md`, `scripts/smoke.sh` | README screens updated; smoke covers the owner typed script |
 
 Owner typed script: `toor dal evlo irukku` → item card · `ponni rice 20 kilo vandhuchu` → stock line ·
-`ponni rice kilo 72 rupees` → price line · `thappu 74` → corrected · `enna stock kammi` → low card · `restock` →
+`ponni rice kilo 72` → price line (₹72 a kilo × 5 kg) · `ponni rice 5 kg vilai 340` → corrected · `thappu 345` → corrected · `enna stock kammi` → low card · `restock` →
 restock line · `approve` → confirm · `aama` → saved, stock and price changed · `innaiku sales` → sales card.
