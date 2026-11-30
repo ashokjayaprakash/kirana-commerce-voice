@@ -7,13 +7,14 @@ export const dynamic = "force-dynamic";
 // Must match the name the agent worker registers with (agent/src/config.ts).
 const AGENT_NAME = "kirana-counter";
 
-export async function GET() {
+export async function GET(req: Request) {
   const e = process.env;
   if (!e.LIVEKIT_URL || !e.LIVEKIT_API_KEY || !e.LIVEKIT_API_SECRET) {
     return NextResponse.json({ error: "key not set" });
   }
-  const room = `counter-${crypto.randomUUID().slice(0, 8)}`;
-  const at = new AccessToken(e.LIVEKIT_API_KEY, e.LIVEKIT_API_SECRET, { identity: "counter", ttl: "2h" });
+  const mode = new URL(req.url).searchParams.get("mode") === "owner" ? "owner" : "counter";
+  const room = `${mode}-${crypto.randomUUID().slice(0, 8)}`;
+  const at = new AccessToken(e.LIVEKIT_API_KEY, e.LIVEKIT_API_SECRET, { identity: mode, ttl: "2h" });
   at.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true });
   // Explicit dispatch: joining with this token asks LiveKit to send the named agent into the room.
   at.roomConfig = new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] });

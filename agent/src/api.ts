@@ -18,7 +18,7 @@ export async function api(method: "GET" | "POST", path: string, body?: unknown):
   }
 }
 
-/** Show a line on the counter page (transcript / agent reply). */
-export const postReply = (role: "user" | "agent", text: string) => {
-  if (text.trim()) void api("POST", "/api/counter/reply", { role, text });
+/** Show a line on the counter or owner page (transcript / agent reply). */
+export const postReply = (role: "user" | "agent", text: string, path = "/api/counter/reply") => {
+  if (text.trim()) void api("POST", path, { role, text });
 };
