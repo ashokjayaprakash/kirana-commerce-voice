@@ -125,3 +125,90 @@ own flow, push-to-talk toggle.
 
 `main` is protected by habit: each task works in `.worktrees/<ID>` on branch `task/<ID>-<slug>`, commits there, and
 the orchestrator merges into `main` and pushes.
+
+## Round 3: voice-first counter and owner modes, themes (30 Nov, from 14:40 IST)
+
+Mock (signed off): https://claude.ai/artifact/QABA71uz4xezGhuU3en5AE (boards: counter, owner mode, browse).
+
+```
+ /counter  (shopper)                       /owner  (merchant)            /browse (tables, tap only)
+ bill lines build → "bill pannu" → QR       changes build → "approve      stock table, today's bills
+ → paid ✓ → low-stock alert                 pannu" → read-back → saved ✓
+ questions: none                            questions → one answer card
+ Same shell on both: device view (soundbox | mobile | tablet) + theme (day | night | classic) + mic state strip
+ Hear ▸ Understand ▸ Act ▸ Speak, driven by LiveKit agent state (lk.agent.state) or the typed path
+```
+
+Rules from Round 1 still hold (no keys needed, typed path works without LLM, smallest change, commit per step).
+Models: Sonnet builds, Haiku for docs and smoke. No Opus for development.
+
+### Owner backend contract (T8)
+
+Table `owner_changes`: id serial, kind text ('stock' | 'price' | 'restock'), sku text null, title text, qty integer
+null, price_before numeric null, price_after numeric null, stock_before integer null, amount numeric default 0,
+run_id integer null, status text default 'draft' ('draft' | 'applied' | 'cancelled'), created_at timestamptz.
+Owner phase in settings `owner_phase` ('edit' | 'confirm' | 'saved'); last answer card in settings `owner_card`.
+Owner messages use `messages.channel = 'owner'`.
+
+```ts
+type Card = { kind: "item" | "low" | "sales"; title: string; big: string; sub: string; tag?: string;
+              tone?: "ok" | "warn" | "bad"; rows: { label: string; value: string; tone?: "warn" | "bad" }[] };
+type Change = { id: number; kind: "stock" | "price" | "restock"; sku: string | null; title: string;
+                label: string;   // "+20 kg", "₹70 → ₹74", "₹3,330"
+                detail: string;  // "3 kg → 23 kg", "Corrected from ₹72", "Chennai Wholesale ₹2,890 · Sri Balaji ₹440"
+                amount: number };
+```
+
+| Method + path | Body / query | Returns |
+|---|---|---|
+| GET `/api/owner/state?since=` | message id | `{ phase, changes: Change[], spend: { draft, used, limit }, card: Card \| null, messages }` (page polls 1 s) |
+| GET `/api/owner/item?q=` | item text | `{ card }` item card (stock, days left, price, missed asks); also saved as `owner_card` |
+| GET `/api/owner/low` | | `{ card }` running-low card (out first, then by days left, max 5) |
+| GET `/api/owner/sales` | | `{ card }` today: total, bills, average, top 3 items, missed asks this week |
+| POST `/api/owner/changes` | `{ kind: "stock", sku, qty }` | `{ changes, phase }` adds to the draft stock line for that sku (merges) |
+| POST `/api/owner/changes` | `{ kind: "price", sku, price }` | replaces any draft price line for that sku ("Corrected from ₹X" when replacing) |
+| POST `/api/owner/changes` | `{ kind: "restock" }` | starts a restock run, waits for review, adds one draft line with the run total and run_id |
+| POST `/api/owner/undo` | `{ id? }` | removes that draft line, or the last one |
+| POST `/api/owner/review` | | `{ phase: "confirm", readBack: string, changes, spend }` |
+| POST `/api/owner/approve` | | applies all drafts in one transaction (stock += qty, price set, restock run approved), phase `saved` |
+| POST `/api/owner/cancel` | | back to `edit` from `confirm`; drafts kept |
+| POST `/api/owner/text` | `{ text }` | `{ reply, ...state }` deterministic, no LLM (see words below) |
+| POST `/api/owner/reply` | `{ role, text }` | `{ ok }` agent posts transcripts |
+| POST `/api/owner/reset` | | `{ ok }` clears drafts, card, phase, owner messages |
+
+Typed owner words (deterministic path): `<item> evlo irukku / irukka / stock` → item card; `<item> <n> (kilo) vandhuchu /
+vanthuchu / add` → stock; `<item> (kilo|vilai|price|rate) <n> (rupees|rubai|ரூபா)` → price; `thappu <n>` → correct the
+last line to n; `thappu` alone → undo last; `kammi / low stock` → low card; `restock` → restock line; `sales / vyabaram`
+→ sales card; `approve` → review; yes words while phase is `confirm` → approve; `vendam` while `confirm` → cancel.
+Any new reply strings go in `data/shop.json` under `voice.ownerReplies`; owner words under `voice.ownerWords`.
+
+### Voice agent contract (T9)
+
+`GET /api/livekit/token?mode=owner|counter` (default counter): room `owner-xxxx` or `counter-xxxx`, same agent name.
+The agent picks OwnerAgent when the room name starts with `owner-`: owner instructions, owner tools that call
+`/api/owner/*`, transcripts to `/api/owner/reply`, greeting `voice.ownerGreeting`. Owner tools: check_item, low_stock,
+sales_today, add_stock, set_price, undo_change, restock, review_changes, approve_changes, cancel_review. Questions
+answer at once; changes go to the draft and are only saved by approve_changes after the owner says yes to the
+read-back. The UI reads `lk.agent.state` (listening | thinking | speaking) from the agent participant's attributes.
+
+### UI contract (T10, T11)
+
+- Themes: `data-theme` on `<html>`: `day` (default, light), `night` (indigo #0e1b3d + marigold #ffb627), `classic`
+  (navy #002e6e + cyan #00baf2). All colours are CSS variables in `web/app/globals.css`; components use only variables.
+  Default from `shop.json brand.theme`; `?theme=` and a switcher override it (localStorage).
+- Device view: `?view=soundbox|mobile|tablet` plus a switcher; default tablet above 900 px, mobile below.
+- Shared pieces in `web/app/ui/`: theme + view switcher bar, device frame, voice strip (mic button, state word, wave,
+  Hear ▸ Understand ▸ Act ▸ Speak), list lines, answer card, confirm overlay, done overlay, typed input.
+- Fonts: Space Grotesk (figures, titles) + Inter (text), via `next/font/google`.
+
+| ID | Model | Depends on | Owns | Done when |
+|---|---|---|---|---|
+| T8 Owner API | Sonnet | – | `web/app/api/owner/**`, `web/lib/owner.ts`, schema addition, `data/shop.json` owner keys | Typed owner script (below) works by curl |
+| T9 Owner voice | Sonnet | contract | `agent/**`, `web/app/api/livekit/**` | `tsc` passes; owner room picks owner tools; counter unchanged |
+| T10 Shell + counter | Sonnet | – | `web/app/globals.css`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/app/ui/**`, `web/app/counter/**` | Counter in 3 views × 3 themes, voice strip, QR + paid overlays, typed path unchanged |
+| T11 Owner + browse pages | Sonnet | T8, T10 | `web/app/owner/**`, `web/app/browse/**`, `/merchant` redirect to `/owner` | Owner page in 3 views × 3 themes; browse tables |
+| T12 Docs + smoke | Haiku | T11 | `README.md`, `scripts/smoke.sh` | README screens updated; smoke covers the owner typed script |
+
+Owner typed script: `toor dal evlo irukku` → item card · `ponni rice 20 kilo vandhuchu` → stock line ·
+`ponni rice kilo 72 rupees` → price line · `thappu 74` → corrected · `enna stock kammi` → low card · `restock` →
+restock line · `approve` → confirm · `aama` → saved, stock and price changed · `innaiku sales` → sales card.
