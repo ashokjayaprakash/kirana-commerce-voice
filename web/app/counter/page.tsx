@@ -1,3 +1,8 @@
+import CounterClient from "./counter-client";
+import "./counter.css";
+
+export const metadata = { title: "Counter | Murugan Stores" };
+
 export default function Page() {
-  return <h1>counter: coming soon</h1>;
+  return <CounterClient />;
 }
