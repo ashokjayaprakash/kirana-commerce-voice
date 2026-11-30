@@ -79,7 +79,7 @@ All JSON. Agent calls send `x-agent-key: $AGENT_KEY` (any value locally; skipped
 | POST `/api/counter/cancel` | | bill |
 | POST `/api/counter/lost-sale` | `{ text, sku?, qty }` | `{ ok }` |
 | POST `/api/counter/text` | `{ text }` | `{ reply, bill, upi?, lowStock? }`: deterministic, no LLM (resolver + shop.json words) |
-| GET `/api/counter/events` | | Server-sent events: `bill`, `checkout`, `paid`, `reply`, `transcript` (page live updates) |
+| GET `/api/counter/state?since=` | message id | `{ bill, upi?, lowStock, messages }`: the counter page polls it every 1 s (Vercel-safe, no in-memory events) |
 | POST `/api/counter/reply` | `{ role: "agent"|"user", text }` | `{ ok }` (agent posts transcripts and replies for the page) |
 | POST `/api/counter/reset` | | `{ ok }` re-seeds stock, clears bills, runs, orders, messages |
 | GET `/api/livekit/token` | | `{ url, token, room }` or `{ error: "key not set" }` |
