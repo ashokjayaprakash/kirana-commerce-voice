@@ -11,6 +11,8 @@ mkdir "$STAGE/data" && cp data/shop.json "$STAGE/data/"
 cp livekit.toml "$STAGE/"
 cat > "$STAGE/Dockerfile" <<'EOF'
 FROM node:24-slim
+# rtc-node verifies TLS against the system CA store, which slim images lack
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund
