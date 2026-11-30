@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { ensureDb } from "@/lib/ensure-db";
+import { missedCounts, missedReport } from "@/lib/missed";
 import { denied } from "../counter/_util";
 
 export const dynamic = "force-dynamic";
@@ -16,5 +17,7 @@ export async function GET(req: Request) {
     from bills b left join bill_lines l on l.bill_id = b.id
     where b.status = 'paid' and b.paid_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'
     group by b.id order by b.paid_at desc`;
-  return Response.json({ products, bills });
+  const counts = await missedCounts();
+  const withMissed = products.map((p: any) => ({ ...p, missed: counts.get(p.sku) ?? 0 }));
+  return Response.json({ products: withMissed, bills, missed: await missedReport() });
 }

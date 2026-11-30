@@ -13,11 +13,16 @@ async function loadProducts() {
       const aliases = [...(p.aliases ?? []), ...(p.group ? [p.group] : [])];
       await sql`
         insert into products (sku, title, group_name, category, price, unit, stock, min_stock, avg_daily_sales,
-          reorder_qty, purchase_prices, aliases, lost_sales_week)
+          reorder_qty, purchase_prices, aliases)
         values (${v.sku}, ${p.title}, ${p.group ?? null}, ${p.category ?? null}, ${v.price}, ${v.title ?? null},
           ${v.stock ?? 0}, ${Math.max(Math.ceil(avg * 3), 5)}, ${avg}, ${v.reorderQty ?? 10},
-          ${sql.json(v.purchasePrices ?? [])}, ${sql.json(aliases)}, ${v.lostSalesThisWeek ?? 0})
+          ${sql.json(v.purchasePrices ?? [])}, ${sql.json(aliases)})
         on conflict (sku) do update set title = excluded.title, price = excluded.price`;
+      // last week's missed asks, spread over the last 7 days
+      for (let i = 0; i < (v.lostSalesThisWeek ?? 0); i++) {
+        const at = new Date(Date.now() - (2 + ((i * 23 + v.sku.length * 7) % 160)) * 3600_000);
+        await sql`insert into lost_sales (sku, text, qty, created_at) values (${v.sku}, ${p.title}, 1, ${at})`;
+      }
     }
   }
 }

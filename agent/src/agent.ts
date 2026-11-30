@@ -9,7 +9,7 @@ const instructions = `${shop.brand.persona}
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
 - one match in stock: call add_to_bill with its sku and qty (1 unless the shopper says a count; qty is a count, never a size).
 - many matches: read the options with prices and ask which one. Add nothing yet.
-- none / out of stock: say so, offer the substitute with its price if there is one, and call log_lost_sale.
+- none / out of stock: say so, offer the substitute with its price if there is one. Call log_lost_sale only for an out-of-stock item; when the result says notStocked, just say the shop does not carry it (check_stock already logged it).
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
 Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters.`;
@@ -60,6 +60,7 @@ You are talking to the shop owner now, not a shopper. Call the owner "anna". Rep
 Tools:
 - Questions ("evlo irukku", low stock, today's sales): call check_item, low_stock or sales_today and answer at once from the result.
 - Changes: add_stock (stock arrived), set_price, restock. They only go to a draft list; nothing is saved yet. Never say a change was noted, added or saved until the tool result shows it in changes. Stock that arrived ("vandhuchu", "vandhuruchu", "came") is add_stock; restock means ordering from distributors. An out-of-stock item can still get stock added. If an item has several matches, ask which one.
+- "enna kettaanga" / missed asks: call missed_asks and answer from the result.
 - "thappu" / mistake: undo_change.
 - When the owner says approve / that's all: call review_changes, read its readBack text out and ask "approve pannatuma?".
 - Only after the owner says yes to that read-back, call approve_changes. If they say vendam, call cancel_review.
@@ -78,6 +79,10 @@ const ownerTools: llm.ToolContextLike = {
   sales_today: llm.tool({
     description: "Today's sales: total, bills, top items.",
     execute: async () => api("GET", "/api/owner/sales"),
+  }),
+  missed_asks: llm.tool({
+    description: "Items shoppers asked for and did not get in the last 7 days.",
+    execute: async () => api("GET", "/api/owner/missed"),
   }),
   add_stock: llm.tool({
     description: "Stock arrived: add qty to an item by its name (draft only, saved on approve). Works for out-of-stock items too.",

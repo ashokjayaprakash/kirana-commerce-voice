@@ -66,5 +66,4 @@ export async function payBill(): Promise<{ bill: Bill; lowStock: LowStock[] }> {
 
 export async function lostSale(text: string, sku: string | null, qty: number) {
   await sql`insert into lost_sales (sku, text, qty) values (${sku}, ${text}, ${qty})`;
-  if (sku) await sql`update products set lost_sales_week = lost_sales_week + 1 where sku = ${sku}`;
 }

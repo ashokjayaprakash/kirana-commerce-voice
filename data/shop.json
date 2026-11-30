@@ -59,6 +59,7 @@
       "removed": "சரி, {item} எடுத்துட்டேன். Total {total}.",
       "approved": "சரி, {n} order போட்டுட்டேன். Total {total} ரூபா.",
       "approveFailed": "Approve ஆகல: {error}",
+      "notStocked": "{item} நம்ம கடையில இல்லங்க.",
       "declined": "சரி, வேணாம். வேற என்ன வேணும்?",
       "added": "சரி, {item} போட்டுட்டேன். Total {total}. வேற என்ன?"
     },
@@ -102,6 +103,7 @@
         "kammi",
         "kammiya"
       ],
+      "missed": ["kettaanga", "missed", "illaama"],
       "lowPhrases": [
         "low stock"
       ],
@@ -142,6 +144,7 @@
       "ask": "{list}. Edhu?",
       "noItem": "Entha item-nu puriyala, thirumbi sollunga",
       "priceCheck": "{item} ippo {current}. {asked} sariya? Pack vilai sollunga.",
+      "missed": "{big} missed. {list}.",
       "unknown": "Puriyala, thirumbi sollunga"
     }
   },

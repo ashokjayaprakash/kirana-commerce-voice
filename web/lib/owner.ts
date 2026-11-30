@@ -1,5 +1,6 @@
 // Owner mode: draft changes, answer cards, and the deterministic typed path. No LLM.
 import { sql } from "./db";
+import { missedCounts, missedReport } from "./missed";
 import { resolveItem } from "./resolve";
 import { approve as approveRun, getRun, spentInPeriod, startRun } from "./restock/engine";
 import { daysLeft } from "./restock/decide";
@@ -8,7 +9,7 @@ import { shop } from "./shop";
 import { fill, NUMBER_WORDS, tokenize } from "./words";
 
 export type Card = {
-  kind: "item" | "low" | "sales";
+  kind: "item" | "low" | "sales" | "missed";
   title: string;
   big: string;
   sub: string;
@@ -55,7 +56,7 @@ export async function saveCard(card: Card) {
 /** A newly drafted, corrected, undone, reviewed or approved change replaces any old answer card. */
 export const clearCard = () => sql`delete from settings where key = 'owner_card'`;
 
-export function itemCard(p: any): Card {
+export function itemCard(p: any, missed = 0): Card {
   const stock = Number(p.stock);
   const min = Number(p.min_stock);
   const days = daysLeft(stock, Number(p.avg_daily_sales));
@@ -69,14 +70,15 @@ export function itemCard(p: any): Card {
     tone,
     rows: [
       { label: "Min stock", value: String(min) },
-      { label: "Missed asks this week", value: String(p.lost_sales_week), tone: p.lost_sales_week > 0 ? "warn" : undefined },
+      { label: "Missed asks this week", value: String(missed), tone: missed > 0 ? "warn" : undefined },
     ],
   };
 }
 
 export async function lowCard(): Promise<Card> {
-  const rows = await sql`select title, stock, min_stock, avg_daily_sales::float as avg, lost_sales_week from products
+  const rows = await sql`select sku, title, stock, min_stock, avg_daily_sales::float as avg from products
     where stock < min_stock`;
+  const missed = await missedCounts();
   const low = rows
     .map((p: any) => ({ ...p, days: daysLeft(Number(p.stock), p.avg) }))
     .sort((a: any, b: any) => (a.stock <= 0 ? 0 : 1) - (b.stock <= 0 ? 0 : 1) || a.days - b.days)
@@ -89,9 +91,25 @@ export async function lowCard(): Promise<Card> {
     tone: rows.length ? "warn" : "ok",
     rows: low.map((p: any) =>
       p.stock <= 0
-        ? { label: p.title, value: `Out · ${p.lost_sales_week} asked`, tone: "bad" as const }
+        ? { label: p.title, value: `Out · ${missed.get(p.sku) ?? 0} asked`, tone: "bad" as const }
         : { label: p.title, value: `${p.stock} left${Number.isFinite(p.days) ? ` · ${r1(p.days)} days` : ""}`, tone: "warn" as const },
     ),
+  };
+}
+
+export async function missedCard(): Promise<Card> {
+  const { stocked, notStocked } = await missedReport();
+  const total = stocked.reduce((s, r) => s + r.n, 0) + notStocked.reduce((s, r) => s + r.n, 0);
+  return {
+    kind: "missed",
+    title: "Missed asks · 7 days",
+    big: `${total} ask${total === 1 ? "" : "s"}`,
+    sub: "Items shoppers asked for and did not get",
+    tone: total ? "warn" : "ok",
+    rows: [
+      ...stocked.slice(0, 5).map((r) => ({ label: r.title, value: `${r.n} asked${r.out ? " · out" : ""}`, tone: r.out ? ("bad" as const) : ("warn" as const) })),
+      ...notStocked.slice(0, 5).map((r) => ({ label: `${r.text} · Not stocked`, value: `${r.n} asked`, tone: "warn" as const })),
+    ],
   };
 }
 
@@ -101,7 +119,7 @@ export async function salesCard(): Promise<Card> {
   const top = await sql`select l.title, sum(l.qty * l.unit_price)::float as rev from bill_lines l
     join bills b on b.id = l.bill_id where b.status = 'paid' and b.paid_at >= date_trunc('day', now())
     group by l.title order by rev desc limit 3`;
-  const [m] = await sql`select count(*)::int as n from lost_sales where created_at > now() - interval '7 days'`;
+  const m = { n: [...(await missedCounts()).values()].reduce((a, b) => a + b, 0) + (await missedReport()).notStocked.reduce((a, b) => a + b.n, 0) };
   return {
     kind: "sales",
     title: "Today's sales",
@@ -120,7 +138,7 @@ export async function itemCardFor(q: string): Promise<Card | null> {
   const m = r.matches[0];
   if (!m) return null;
   const [p] = await sql`select * from products where sku = ${m.sku}`;
-  return saveCard(itemCard(p));
+  return saveCard(itemCard(p, (await missedCounts()).get(p.sku) ?? 0));
 }
 
 // ---------- changes ----------
@@ -298,7 +316,7 @@ export async function resetOwner() {
 
 const set = (a: string[]) => new Set(a.map((w) => w.toLowerCase()));
 const ASK = set(W.ask), STOCK_IN = set(W.stockIn), PRICE = set(W.price), RUPEES = set(W.rupees), FIX = set(W.fix);
-const LOW = set(W.low), SALES = set(W.sales), RESTOCK = set(W.restock), APPROVE = set(W.approve), NO = set(W.noWords);
+const LOW = set(W.low), MISSED = set(W.missed), SALES = set(W.sales), RESTOCK = set(W.restock), APPROVE = set(W.approve), NO = set(W.noWords);
 const YES = set(shop.voice.yesWords);
 const any = (tokens: string[], s: Set<string>) => tokens.some((t) => s.has(t));
 const MARKERS = [ASK, STOCK_IN, PRICE, RUPEES, FIX, APPROVE];
@@ -395,6 +413,10 @@ export async function handleText(said: string, base: string): Promise<string> {
     const card = await saveCard(await lowCard());
     return card.rows.length ? fill(R.low, { n: card.big.split(" ")[0], list: card.rows.map((r) => `${r.label} ${r.value}`).join(", ") }) : R.lowNone;
   }
+  if (any(tokens, MISSED)) {
+    const card = await saveCard(await missedCard());
+    return fill(R.missed, { big: card.big, list: card.rows.map((r) => `${r.label} ${r.value}`).join(", ") });
+  }
   if (any(tokens, SALES)) {
     const card = await saveCard(await salesCard());
     return fill(R.sales, { total: card.big, n: card.sub.split(" ")[0] });
@@ -433,6 +455,6 @@ export async function handleText(said: string, base: string): Promise<string> {
     return applyPrice(options[0], n, perKg);
   }
   const [p] = await sql`select * from products where sku = ${m.sku}`;
-  const card = await saveCard(itemCard(p));
+  const card = await saveCard(itemCard(p, (await missedCounts()).get(p.sku) ?? 0));
   return fill(R.item, { item: card.title, big: card.big, sub: card.sub });
 }

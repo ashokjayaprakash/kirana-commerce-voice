@@ -109,11 +109,11 @@ if d.get("bill", {}).get("status") != "paid":
     err = "bill status is " + str(d.get('bill', {}).get('status'))
 '
 
-# 8. unknown text -> "Puriyala"
-post /api/counter/text '{"text":"asdf qwer"}'
+# 8. text with no item words -> "Puriyala"
+post /api/counter/text '{"text":"rendu"}'
 check "8 unknown text reply" '
 if "Puriyala" not in str(d.get("reply", "")):
-    err = "reply is " + repr(d.get('reply'))
+    err = "reply is " + repr(d.get("reply"))
 '
 
 # 9. pages load
@@ -239,6 +239,17 @@ if not any("sundrop" in l["title"].lower() for l in lines):
     err = "no Sundrop line in bill"
 '
 
+# 24b. out-of-stock ask raises that product 7-day count
+MISS_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+post /api/counter/text '{"text":"oru Aashirvaad atta"}'
+post /api/counter/text '{"text":"atta vendam"}'
+MISS_AFTER="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+if [ "$((${MISS_AFTER:-0} - ${MISS_BEFORE:-0}))" = "1" ]; then
+  pass "24b out-of-stock ask adds 1 to Aashirvaad missed (7 d) $MISS_BEFORE -> $MISS_AFTER"
+else
+  fail "24b out-of-stock ask adds 1 to missed" "$MISS_BEFORE -> $MISS_AFTER"
+fi
+
 # 24. out of stock -> substitute, "seri" adds it
 post /api/counter/text '{"text":"oru Aashirvaad atta"}'
 OOS_OFFER=no; grep -q Pillsbury "$TMP" && OOS_OFFER=yes
@@ -288,8 +299,8 @@ elif ('"${SALT_BEFORE:-0}"' - '"${SALT_AFTER:-0}"', '"${SUN_BEFORE:-0}"' - '"${S
     err = "stock before/after salt " + "'"$SALT_BEFORE/$SALT_AFTER"'" + " sundrop " + "'"$SUN_BEFORE/$SUN_AFTER"'"
 '
 
-# 28. unknown text -> Puriyala
-post /api/counter/text '{"text":"asdf qwer"}'
+# 28. text with no item words -> Puriyala
+post /api/counter/text '{"text":"rendu"}'
 check "28 counter unknown text" '
 if "Puriyala" not in str(d.get("reply", "")):
     err = "reply is " + repr(d.get("reply"))
@@ -431,10 +442,30 @@ if c.get("kind") != "sales" or n < '"$SALE_TOTAL"':
     err = "card " + str(c.get("kind")) + " big " + str(c.get("big"))
 '
 
-# 46. leave the shop clean
+# 46. not-stocked ask: typed reply is not Puriyala and the miss is logged
+post /api/counter/text '{"text":"oru horlicks"}'
+check "46 not-stocked ask: reply is not Puriyala" '
+if "puriyala" in d.get("reply", "").lower() or not d.get("reply"):
+    err = "reply: " + str(d.get("reply"))
+'
+get /api/browse
+check "47 browse missed.notStocked lists horlicks" '
+if not any("horlicks" in r["text"] for r in d.get("missed", {}).get("notStocked", [])):
+    err = "notStocked: " + str(d.get("missed", {}).get("notStocked"))
+'
+
+# 48. owner missed card
+post /api/owner/text '{"text":"enna kettaanga"}'
+check "48 owner missed card has a Not stocked row" '
+c = d.get("card") or {}
+if c.get("kind") != "missed" or not any("Not stocked" in r["label"] for r in c.get("rows", [])):
+    err = "card " + str(c.get("kind")) + " rows " + str(c.get("rows"))
+'
+
+# 49. leave the shop clean
 post /api/counter/reset "{}"
 post /api/owner/reset "{}"
-check "46 reset counter and owner at the end" '
+check "49 reset counter and owner at the end" '
 if d.get("ok") is not True:
     err = "ok is not true"
 '

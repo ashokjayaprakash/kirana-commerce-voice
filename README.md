@@ -54,7 +54,7 @@ Every variable is listed in `.env.example` with a one-line note.
 | Path | What it shows |
 |---|---|
 | `/counter` | The shopper's voice-first bill: lines build as items are spoken. "bill pannu" shows the UPI QR, "paid" saves the sale, and a low-stock alert is shown and spoken. |
-| `/owner` | The owner's mode. Ask about an item, stock in, price change, "thappu" to correct the last line, what is low, restock, and today's sales. Changes build as a draft; one "approve pannu" reads them back and saves them all. |
+| `/owner` | The owner's mode. Ask about an item, stock in, price change, "thappu" to correct the last line, what is low, restock, today's sales, and "enna kettaanga" for missed asks (7 days). `/browse` has Stock (with a Missed column), Sales today and Missed asks tabs. Changes build as a draft; one "approve pannu" reads them back and saves them all. |
 | `/browse` | Stock and today's sales as tables. Tap only, no typing. |
 | `/distributor/sri-balaji` | Sri Balaji Traders' agent console: the thread with the merchant and its orders. Orders wait here for Approve or Reject. |
 | `/distributor/chennai-wholesale` | Chennai Wholesale Agent's console: the thread and its orders. |

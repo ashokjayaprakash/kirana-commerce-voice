@@ -1,3 +1,4 @@
+import { missedCounts } from "../missed";
 import { sql } from "../db";
 import { a2aSend } from "./a2a";
 import { daysLeft, decide, decideUpsell, priceTrend, type Offer } from "./decide";
@@ -15,6 +16,7 @@ export async function spentInPeriod(periodDays: number) {
 
 async function candidates(s: Settings) {
   const rows = await sql`select * from products`;
+  const missed = await missedCounts();
   const ds = s.distributors.map(getDistributor).filter(Boolean) as typeof distributors;
   return rows
     .map((p: any) => ({
@@ -24,7 +26,7 @@ async function candidates(s: Settings) {
       avg: Number(p.avg_daily_sales),
       qty: Number(p.reorder_qty),
       prices: (p.purchase_prices as number[]) ?? [],
-      lost: Number(p.lost_sales_week),
+      lost: missed.get(p.sku) ?? 0,
     }))
     .filter((p) => ds.some((d) => d.items[p.sku]) && (daysLeft(p.stock, p.avg) < s.reorderDays || p.lost > 0))
     .map((p) => ({ ...p, left: daysLeft(p.stock, p.avg), trend: priceTrend(p.prices, s.trendBandPct) }));

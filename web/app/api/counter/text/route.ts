@@ -109,6 +109,10 @@ async function handle(said: string, origin: string): Promise<{ reply: string; lo
       }
       return { reply: `${r.outOfStock.title} இப்போ stock இல்லங்க.` };
     }
+    if (r.resolution === "none") {
+      await lostSale(said, null, r.qty);
+      return { reply: fill(R.notStocked, { item: itemTokens(tokens).join(" ") }) };
+    }
   }
 
   return { reply: "Puriyala, thirumbi sollunga" };

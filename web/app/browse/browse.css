@@ -16,3 +16,8 @@
 .b-bar i { display: block; height: 100%; background: var(--ok); }
 .b-bar i.warn { background: var(--warn); }
 .b-bar i.bad { background: var(--bad); }
+.b-hot { color: var(--warn); font-weight: 700; }
+.b-gap { margin-left: 8px; }
+.browse .b-group th { background: var(--soft); color: var(--ink); }
+.browse td.n:not(.b-hot) { color: var(--ink); }
+.browse table.b-narrow { min-width: 0; }

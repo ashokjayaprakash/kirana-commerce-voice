@@ -52,7 +52,7 @@ export function Empty({ title, text }: { title: string; text: string }) {
 /* ---------- AnswerCard: props match the Card type in PLAN.md ---------- */
 
 export type Card = {
-  kind?: "item" | "low" | "sales";
+  kind?: "item" | "low" | "sales" | "missed";
   title: string;
   big: string;
   sub: string;
