@@ -2,7 +2,7 @@
 
 A Tamil-English voice app for a Chennai kirana shop (Murugan Stores). On `/counter` the shopper speaks the items, the
 bill builds and is read back, "bill pannu" shows a UPI QR, and "paid" saves the sale and reduces stock. When an item
-runs low, the counter says so out loud. On `/owner` the owner checks stock and prices by voice or typing, and one
+runs low, the counter says so out loud. On `/owner` the owner checks stock and prices by voice, and one
 "approve pannu" reads all the changes back and saves them. A merchant agent restocks from two distributor agents over
 A2A, within a spending limit. Theme: Livelihoods and small business.
 
@@ -53,7 +53,7 @@ Every variable is listed in `.env.example` with a one-line note.
 
 | Path | What it shows |
 |---|---|
-| `/counter` | The shopper's voice-first bill: lines build as items are spoken or typed. "bill pannu" shows the UPI QR, "paid" saves the sale, and a low-stock alert is shown and spoken. |
+| `/counter` | The shopper's voice-first bill: lines build as items are spoken. "bill pannu" shows the UPI QR, "paid" saves the sale, and a low-stock alert is shown and spoken. |
 | `/owner` | The owner's mode. Ask about an item, stock in, price change, "thappu" to correct the last line, what is low, restock, and today's sales. Changes build as a draft; one "approve pannu" reads them back and saves them all. |
 | `/browse` | Stock and today's sales as tables. Tap only, no typing. |
 | `/distributor/sri-balaji` | Sri Balaji Traders' agent console: the thread with the merchant and its orders. Orders wait here for Approve or Reject. |
@@ -71,14 +71,16 @@ A choice made with the switcher is remembered in this browser.
 
 ## Try it without keys
 
-1. On `/counter`, type these lines one at a time:
+Typing was removed from the screens; the screens are voice only. The typed script below runs with `scripts/smoke.sh`, or by hand with `curl -X POST -H 'content-type: application/json' -d '{"text":"rendu kilo ponni rice"}' localhost:3000/api/counter/text` (and `/api/owner/text`).
+
+1. On the counter, these lines in order:
    - `rendu kilo ponni rice`
    - `oru Aashirvaad atta`
    - `seri`
    - `atta vendam`
    - `bill pannu`
    - `Customer paid`
-2. On `/owner`, type these lines one at a time:
+2. On the owner screen, these lines in order:
    - `toor dal evlo irukku`
    - `ponni rice 20 kilo vandhuchu`
    - `ponni rice kilo 72`

@@ -4,7 +4,6 @@ import Console, { type Bubble } from "../ui/Console";
 import { AnswerCard, ConfirmOverlay, DoneOverlay, Empty, Lines, type Card, type LineItem } from "../ui/parts";
 import { inr } from "../ui/prefs";
 import { useStrip } from "../ui/VoiceStrip";
-import { useTypedStage } from "../ui/useTypedStage";
 import { useVoice } from "../ui/useVoice";
 
 type Change = { id: number; kind: string; sku: string | null; title: string; label: string; detail: string; amount: number };
@@ -28,8 +27,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
   const lastPhase = useRef<string>("");
 
   const voice = useVoice("owner");
-  const typed = useTypedStage();
-  const strip = useStrip(voice.state, typed.stage);
+  const strip = useStrip(voice.state);
 
   const loadLow = useCallback(async () => {
     try {
@@ -63,10 +61,6 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
     return () => clearInterval(t);
   }, [poll, loadLow]);
 
-  const send = async (text: string) => {
-    await typed.run(() => post("/api/owner/text", { text }));
-    poll();
-  };
   const act = async (url: string, body?: unknown) => {
     await post(url, body);
     poll();
@@ -142,8 +136,6 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
         <span key={p.sku} className={`chip ${p.stock <= 0 ? "bad" : "warn"}`}>{p.title} · {p.stock <= 0 ? "out" : p.stock}</span>
       ))}
       overlay={overlay}
-      placeholder="toor dal evlo irukku"
-      onSend={send}
       idleCaption='Try: "toor dal evlo irukku", "ponni rice 20 kilo vandhuchu", "enna stock kammi", "innaiku sales"'
     />
   );

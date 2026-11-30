@@ -4,7 +4,6 @@ import Console, { type Bubble } from "../ui/Console";
 import { AlertBar, DoneOverlay, Empty, Lines, type LineItem } from "../ui/parts";
 import { inr } from "../ui/prefs";
 import { useStrip } from "../ui/VoiceStrip";
-import { useTypedStage } from "../ui/useTypedStage";
 import { useVoice } from "../ui/useVoice";
 
 type Line = { sku: string; title: string; qty: number; unitPrice: number; lineTotal: number };
@@ -29,8 +28,10 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
   const paidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const voice = useVoice("counter");
-  const typed = useTypedStage();
-  const strip = useStrip(voice.state, typed.stage);
+  const strip = useStrip(voice.state);
+
+  const stopVoice = useRef(voice.stop);
+  stopVoice.current = voice.stop;
 
   const poll = useCallback(async () => {
     try {
@@ -47,6 +48,8 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
       if (seenPaid.current === null) seenPaid.current = lp;
       else if (d.lastPaid && lp > seenPaid.current) {
         seenPaid.current = lp;
+        void stopVoice.current(); // paid: the call ends, the mic goes back to "Tap the mic"
+        setMsgs([]);
         setPaid(d.lastPaid.total);
         setLow(d.lowStock);
         if (paidTimer.current) clearTimeout(paidTimer.current);
@@ -64,10 +67,6 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
     };
   }, [poll]);
 
-  const send = async (text: string) => {
-    await typed.run(() => post("/api/counter/text", { text }));
-    poll();
-  };
   const act = async (url: string) => {
     await post(url);
     poll();
@@ -86,7 +85,7 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
   const lowText = (l: Low) => `${l.title}: ${l.stock} left.`;
   const lowBar = low.length > 0 && (
     <AlertBar>
-      <b>Low stock</b> · {low.map(lowText).join(" ")} Say or type &quot;seri&quot; to order.
+      <b>Low stock</b> · {low.map(lowText).join(" ")} Say &quot;seri&quot; to order.
     </AlertBar>
   );
 
@@ -142,8 +141,6 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
         <span key={l.sku} className={`chip ${l.stock === 0 ? "bad" : "warn"}`}>{l.title} · {l.stock}</span>
       ))}
       overlay={overlay}
-      placeholder="e.g. rendu kilo ponni rice"
-      onSend={send}
       idleCaption="Vanakkam! Enna venum?"
     />
   );

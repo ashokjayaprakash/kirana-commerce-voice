@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import DeviceFrame from "./DeviceFrame";
 import { usePrefs } from "./prefs";
 import VoiceStrip, { MicButton, Pipeline, Wave, type StripState } from "./VoiceStrip";
-import { TypedInput } from "./parts";
 
 export type Bubble = { id: number; role: string; text: string };
 
@@ -34,8 +33,6 @@ export type ConsoleProps = {
   overlay?: React.ReactNode;
   /** Tablet header chips (stock levels). */
   chips?: React.ReactNode;
-  placeholder: string;
-  onSend: (text: string) => void | Promise<void>;
   /** Greeting line shown when there are no messages. */
   idleCaption: string;
 };
@@ -69,7 +66,6 @@ export default function Console(p: ConsoleProps) {
       <b>{p.total}</b>
     </div>
   );
-  const typed = <TypedInput onSend={p.onSend} placeholder={p.placeholder} />;
   const strip = <VoiceStrip strip={p.strip} on={p.voiceOn} onMic={p.onMic} />;
 
   if (!view) return <div className="stage" aria-busy="true" />;
@@ -95,14 +91,14 @@ export default function Console(p: ConsoleProps) {
               <Pipeline stage={p.strip.stage} />
               <div className="scr-body">
                 {p.alert}
-                {/* small screen: an answer card replaces the list until the next command */}
-                {p.card ?? (
-                  <>
-                    <span className="kicker">{p.listTitle}</span>
-                    {p.list}
-                    {p.actions}
-                  </>
-                )}
+                {/* small screen: an answer card shows instead of the list until the next change */}
+                {p.card}
+                {/* stays mounted under a card so new lines still animate in once */}
+                <div className="sb-list" hidden={!!p.card}>
+                  <span className="kicker">{p.listTitle}</span>
+                  {p.list}
+                  {p.actions}
+                </div>
               </div>
               {Total}
               <div className={`caption m-${p.strip.mode}`}>
@@ -118,7 +114,6 @@ export default function Console(p: ConsoleProps) {
             <div className={`sb-state m-${p.strip.mode}`}><Wave /><b>{p.strip.word}</b></div>
           </aside>
         </div>
-        <div className="below">{typed}</div>
       </div>
     );
   }
@@ -147,9 +142,8 @@ export default function Console(p: ConsoleProps) {
             <div className="sheet">
               <div className="sheet-head"><span>{p.listTitle}</span><span>{p.totalLabel}</span></div>
               <div className="sheet-list">{p.list}</div>
-              {p.actions}
+              <div className="sheet-actions">{p.actions}</div>
               {strip}
-              {typed}
             </div>
           </div>
         </DeviceFrame>
@@ -184,7 +178,6 @@ export default function Console(p: ConsoleProps) {
               <div className={`t-mic m-${p.strip.mode}`}>
                 {strip}
               </div>
-              {typed}
             </div>
           </div>
         </div>

@@ -8,7 +8,7 @@ export type StripState = {
   word: string;
   /** -1 none, 0 Hear, 1 Understand, 2 Act, 3 Speak. */
   stage: number;
-  /** Extra hint when voice is unavailable ("Voice key not set: type below"). */
+  /** Extra hint when voice is unavailable ("Voice key not set"). */
   hint?: string;
 };
 
@@ -17,17 +17,13 @@ export const PIPE = ["Hear", "Understand", "Act", "Speak"];
 const WORD: Record<Mode, string> = { idle: "Tap the mic", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 
 /** Combine voice state and the typed-path stage into what the strip shows. Typed activity wins while it runs. */
-export function useStrip(voice: VoiceState, typedStage: number): StripState {
-  if (typedStage >= 0) {
-    const mode: Mode = typedStage === 3 ? "speaking" : "thinking";
-    return { mode, word: WORD[mode], stage: typedStage };
-  }
+export function useStrip(voice: VoiceState): StripState {
   if (voice === "listening") return { mode: "listening", word: WORD.listening, stage: 0 };
   if (voice === "thinking") return { mode: "thinking", word: WORD.thinking, stage: 1 };
   if (voice === "speaking") return { mode: "speaking", word: WORD.speaking, stage: 3 };
   if (voice === "connecting") return { mode: "idle", word: "Connecting", stage: -1 };
-  if (voice === "nokey") return { mode: "idle", word: "Voice is off", stage: -1, hint: "Voice key not set: type below" };
-  if (voice === "error") return { mode: "idle", word: "Voice is off", stage: -1, hint: "Voice did not connect: type below" };
+  if (voice === "nokey") return { mode: "idle", word: "Voice is off", stage: -1, hint: "Voice key not set" };
+  if (voice === "error") return { mode: "idle", word: "Voice is off", stage: -1, hint: "Voice did not connect" };
   return { mode: "idle", word: WORD.idle, stage: -1 };
 }
 

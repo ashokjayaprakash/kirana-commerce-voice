@@ -9,7 +9,7 @@ const LIVE: VoiceState[] = ["listening", "thinking", "speaking"];
 /**
  * Connects to LiveKit (token from /api/livekit/token?mode=...) and follows the agent's state.
  * Agent state comes from the remote participant attribute `lk.agent.state`; active speakers are only a fallback.
- * toggle() starts or stops the call, so the mic button is the only control needed.
+ * toggle() starts or stops the call, so the mic button is the only control needed. stop() is safe to call when off.
  */
 export function useVoice(mode: "counter" | "owner" = "counter") {
   const [state, setState] = useState<VoiceState>("off");
@@ -81,5 +81,5 @@ export function useVoice(mode: "counter" | "owner" = "counter") {
     document.querySelectorAll("audio[data-voice=agent]").forEach((el) => el.remove());
   }, []);
 
-  return { state, on: LIVE.includes(state) || state === "connecting", toggle };
+  return { state, on: LIVE.includes(state) || state === "connecting", toggle, stop };
 }

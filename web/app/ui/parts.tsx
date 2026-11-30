@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 /* ---------- Lines: bill lines, owner changes ---------- */
 
@@ -144,25 +144,3 @@ export function AlertBar({ children, action }: { children: React.ReactNode; acti
     </div>
   );
 }
-
-/* ---------- TypedInput: always available, also when voice works ---------- */
-
-export function TypedInput({ onSend, placeholder }: { onSend: (text: string) => void | Promise<void>; placeholder: string }) {
-  const [text, setText] = useState("");
-  return (
-    <form
-      className="typed"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const t = text.trim();
-        if (!t) return;
-        setText("");
-        void onSend(t);
-      }}
-    >
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Type instead of speaking" autoComplete="off" />
-      <button type="submit">Send</button>
-    </form>
-  );
-}
-

@@ -52,6 +52,9 @@ export async function saveCard(card: Card) {
   return card;
 }
 
+/** A newly drafted, corrected, undone, reviewed or approved change replaces any old answer card. */
+export const clearCard = () => sql`delete from settings where key = 'owner_card'`;
+
 export function itemCard(p: any): Card {
   const stock = Number(p.stock);
   const min = Number(p.min_stock);
@@ -187,6 +190,7 @@ async function product(sku: string) {
 /** Adds to the draft stock line for the sku (merges); replace=true sets the quantity instead. */
 export async function addStock(sku: string, qty: number, replace = false) {
   await touch();
+  await clearCard();
   const p = await product(sku);
   const [d] = await sql`select id, qty from owner_changes where status = 'draft' and kind = 'stock' and sku = ${sku}`;
   if (d) await sql`update owner_changes set qty = ${replace ? qty : Number(d.qty) + qty} where id = ${d.id}`;
@@ -198,6 +202,7 @@ export async function addStock(sku: string, qty: number, replace = false) {
 /** Replaces any draft price line for the sku. */
 export async function setPrice(sku: string, price: number, perKgNote?: string) {
   await touch();
+  await clearCard();
   const p = await product(sku);
   const [old] = await sql`select price_after from owner_changes where status = 'draft' and kind = 'price' and sku = ${sku}`;
   await sql`delete from owner_changes where status = 'draft' and kind = 'price' and sku = ${sku}`;
@@ -210,6 +215,7 @@ export async function setPrice(sku: string, price: number, perKgNote?: string) {
 /** Runs the restock agents and drafts one line with the run total. Null when nothing needs ordering. */
 export async function addRestock(base: string): Promise<Change | null> {
   await touch();
+  await clearCard();
   const runId = await startRun(base);
   let run: any = await getRun(runId);
   for (let i = 0; i < 40 && run?.status !== "review"; i++) {
@@ -229,6 +235,7 @@ export async function addRestock(base: string): Promise<Change | null> {
 
 /** Removes the draft line (or the last one). Returns it, or null when nothing was there. */
 export async function undo(id?: number): Promise<Change | null> {
+  await clearCard();
   const rows = await rawChanges();
   const row = id ? rows.find((r: any) => r.id === id) : rows[rows.length - 1];
   if (!row) return null;
@@ -237,6 +244,7 @@ export async function undo(id?: number): Promise<Change | null> {
 }
 
 export async function review() {
+  await clearCard();
   const changes = await getChanges();
   if (!changes.length) return null;
   await putSetting("owner_phase", "confirm");
@@ -247,11 +255,13 @@ export async function review() {
 }
 
 export async function cancelReview() {
+  await clearCard();
   if ((await getPhase()) === "confirm") await putSetting("owner_phase", "edit");
 }
 
 /** Applies stock and price drafts in one transaction, then approves the restock run. */
 export async function approveAll(base: string): Promise<{ ok: boolean; error?: string }> {
+  await clearCard();
   const drafts = await rawChanges();
   if (!drafts.length) return { ok: false, error: R.reviewEmpty };
   await sql.begin(async (tx) => {
