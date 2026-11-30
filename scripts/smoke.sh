@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Happy-path smoke check for the typed counter flow.
+# Happy-path smoke check for the typed counter and owner flows, plus /api/browse.
 # Usage: scripts/smoke.sh [BASE_URL]   (default http://localhost:3000)
 # Prints PASS/FAIL/SKIP per step; exits 1 if any step FAILs.
 
@@ -17,6 +17,12 @@ skip() { echo "SKIP $1: $2"; }
 # post PATH JSON -> sets HTTP_CODE, body in $TMP
 post() {
   HTTP_CODE=$(curl -s --max-time 30 -o "$TMP" -w '%{http_code}' -X POST \
+    -H 'content-type: application/json' --data "$2" "$BASE$1") || HTTP_CODE="000"
+}
+
+# post_slow PATH JSON -> like post, for calls that wait on a restock run (up to ~40 s)
+post_slow() {
+  HTTP_CODE=$(curl -s --max-time 60 -o "$TMP" -w '%{http_code}' -X POST \
     -H 'content-type: application/json' --data "$2" "$BASE$1") || HTTP_CODE="000"
 }
 
@@ -126,6 +132,71 @@ if not d.get("runId"):
     err = "no runId in response"
 '
 fi
+
+# 11. owner reset
+post /api/owner/reset "{}"
+check "11 owner reset" '
+if d.get("ok") is not True:
+    err = "ok is not true"
+'
+
+# 12. "toor dal evlo irukku" -> item card
+post /api/owner/text '{"text":"toor dal evlo irukku"}'
+check "12 owner item card" '
+if not d.get("card"):
+    err = "no card in response"
+elif d["card"].get("kind") != "item":
+    err = "card kind is " + str(d["card"].get("kind"))
+'
+
+# 13. "ponni rice 20 kilo vandhuchu" -> stock change
+post /api/owner/text '{"text":"ponni rice 20 kilo vandhuchu"}'
+check "13 owner add stock" '
+if not any(c.get("kind") == "stock" for c in d.get("changes", [])):
+    err = "no stock change in draft"
+'
+
+# 14. "ponni rice kilo 72" -> price change
+post /api/owner/text '{"text":"ponni rice kilo 72"}'
+check "14 owner price change" '
+if not any(c.get("kind") == "price" for c in d.get("changes", [])):
+    err = "no price change in draft"
+'
+
+# 15. "restock" -> restock change (waits for the run, up to ~40 s)
+post_slow /api/owner/text '{"text":"restock"}'
+check "15 owner restock" '
+if not any(c.get("kind") == "restock" for c in d.get("changes", [])):
+    err = "no restock change in draft"
+'
+
+# 16. "approve" -> confirm read-back
+post /api/owner/text '{"text":"approve"}'
+check "16 owner approve read-back" '
+if d.get("phase") != "confirm":
+    err = "phase is " + str(d.get("phase"))
+'
+
+# 17. "aama" -> saved
+post /api/owner/text '{"text":"aama"}'
+check "17 owner saved" '
+if d.get("phase") != "saved":
+    err = "phase is " + str(d.get("phase"))
+'
+
+# 18. "innaiku sales" -> sales card
+post /api/owner/text '{"text":"innaiku sales"}'
+check "18 owner sales card" '
+if (d.get("card") or {}).get("kind") != "sales":
+    err = "card kind is " + str((d.get("card") or {}).get("kind"))
+'
+
+# 19. GET /api/browse -> products
+get /api/browse
+check "19 GET /api/browse products" '
+if not d.get("products"):
+    err = "no products in response"
+'
 
 if [ "$FAILS" -gt 0 ]; then
   echo "$FAILS step(s) failed"

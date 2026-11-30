@@ -1,14 +1,15 @@
 # Kirana Commerce Voice
 
-A Tamil-English voice counter for a Chennai kirana shop (Murugan Stores). The shopper speaks the items, the bill
-builds and is read back, "bill pannu" shows a UPI QR, and "paid" saves the sale and reduces stock. When an item runs
-low, the counter says so out loud. A merchant agent restocks from two distributor agents over A2A, within a spending
-limit. Theme: Livelihoods and small business.
+A Tamil-English voice app for a Chennai kirana shop (Murugan Stores). On `/counter` the shopper speaks the items, the
+bill builds and is read back, "bill pannu" shows a UPI QR, and "paid" saves the sale and reduces stock. When an item
+runs low, the counter says so out loud. On `/owner` the owner checks stock and prices by voice or typing, and one
+"approve pannu" reads all the changes back and saves them. A merchant agent restocks from two distributor agents over
+A2A, within a spending limit. Theme: Livelihoods and small business.
 
 ## Architecture
 
 ```
- Browser: /counter             /merchant              /distributor/[id]
+ Browser: /counter  /owner  /browse  /merchant       /distributor/[id]
    │ WebRTC audio               │ HTTP                   │ HTTP
    │ + polls /api/counter/state │                        │
    │   every 1 s (HTTP)         │                        │
@@ -49,10 +50,21 @@ Every variable is listed in `.env.example` with a one-line note.
 
 | Path | What it shows |
 |---|---|
-| `/counter` | The shopper's bill: items, quantities and total. Type or speak items, "bill pannu" shows the UPI QR, "paid" saves the sale and shows any low-stock alert. |
-| `/merchant` | Today's sales, bills, missed asks, low items with days left, and spending used against the limit. "Run restock check" starts a run; you approve the best offers or the alternatives. Also settings and a chat box. |
+| `/counter` | The shopper's voice-first bill: lines build as items are spoken or typed. "bill pannu" shows the UPI QR, "paid" saves the sale, and a low-stock alert is shown and spoken. |
+| `/owner` | The owner's mode. Ask about an item, stock in, price change, "thappu" to correct the last line, what is low, restock, and today's sales. Changes build as a draft; one "approve pannu" reads them back and saves them all. |
+| `/browse` | Stock and today's sales as tables. Tap only, no typing. |
 | `/distributor/sri-balaji` | Sri Balaji Traders' agent console: the thread with the merchant and its orders. Orders wait here for Approve or Reject. |
 | `/distributor/chennai-wholesale` | Chennai Wholesale Agent's console: the thread and its orders. |
+
+`/merchant` now redirects to `/owner`.
+
+## Themes and views
+
+- **Theme:** `day` (default), `night` or `classic`. Use `?theme=day|night|classic` or the switcher in the top bar.
+- **View:** `soundbox`, `mobile` or `tablet`. Use `?view=soundbox|mobile|tablet` or the switcher. The default is tablet
+  above 900 px wide and mobile below.
+
+A choice made with the switcher is remembered in this browser.
 
 ## Try it without keys
 
@@ -63,9 +75,18 @@ Every variable is listed in `.env.example` with a one-line note.
    - `atta vendam`
    - `bill pannu`
    - `Customer paid`
-2. On `/merchant`, click **Run restock check**, then **Approve**.
+2. On `/owner`, type these lines one at a time:
+   - `toor dal evlo irukku`
+   - `ponni rice 20 kilo vandhuchu`
+   - `ponni rice kilo 72`
+   - `ponni rice 5 kg vilai 340`
+   - `thappu 345`
+   - `enna stock kammi`
+   - `restock`
+   - `approve`
+   - `aama`
+   - `innaiku sales`
 3. On `/distributor/sri-balaji`, click **Reject**.
-4. Back on `/merchant`, click **Approve alternatives**.
 
 ## Smoke check
 
@@ -73,7 +94,8 @@ Every variable is listed in `.env.example` with a one-line note.
 scripts/smoke.sh [url]
 ```
 
-The URL defaults to http://localhost:3000. The script runs the typed happy path and prints PASS or FAIL per step.
+The URL defaults to http://localhost:3000. The script runs the typed counter and owner happy paths, then checks
+`/api/browse`, and prints PASS or FAIL per step.
 
 ## What it depends on
 
