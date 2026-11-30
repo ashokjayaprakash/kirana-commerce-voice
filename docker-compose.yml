@@ -23,12 +23,32 @@ services:
     environment:
       DATABASE_URL: postgres://kirana:kirana@postgres:5432/kirana
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      LIVEKIT_URL: ${LIVEKIT_URL:-}
-      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
       AGENT_KEY: ${AGENT_KEY:-}
 
-  # >>> T3 adds the `livekit` and `agent` services here. <<<
+  livekit:
+    image: livekit/livekit-server
+    command: --dev --bind 0.0.0.0
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    depends_on: [livekit]
+    environment:
+      WEB_URL: http://web:3000
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      AGENT_KEY: ${AGENT_KEY:-}
 
 volumes:
   pgdata:

@@ -1,0 +1,7 @@
+# Placeholder for LiveKit Cloud deploy (T6): fill subdomain / id from `lk agent create`.
+[project]
+  subdomain = ""
+
+[agent]
+  id = ""
+  name = "kirana-counter"
