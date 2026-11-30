@@ -65,12 +65,22 @@ export async function startRun(base: string) {
   // 2. bargain, build offers, decide
   const offers: Record<string, Offer[]> = {};
   const decisions: any[] = [];
+  // bargain every item with every distributor at once (each thread stays sequential by round)
+  const bargained: Record<string, Awaited<ReturnType<typeof bargain>>> = {};
+  await Promise.all(
+    items.flatMap((it) =>
+      ds.map(async (d) => {
+        const q = quotes[it.sku]?.[d.id];
+        if (q) bargained[`${it.sku}|${d.id}`] = await bargain(base, runId, d.id, it.sku, it.qty, q.listPrice, s);
+      }),
+    ),
+  );
   for (const it of items) {
     const list: Offer[] = [];
     for (const d of ds) {
       const q = quotes[it.sku]?.[d.id];
       if (!q) continue;
-      const b = await bargain(base, runId, d.id, it.sku, it.qty, q.listPrice, s);
+      const b = bargained[`${it.sku}|${d.id}`];
       const free = q.freeQty ?? 0;
       list.push({ distributor: d.id, name: d.name, kind: "normal", price: b.price, days: q.deliveryDays, free, effective: r2((b.price * it.qty) / (it.qty + free)) });
       if (q.truckPrice) list.push({ distributor: d.id, name: d.name, kind: "truck", price: q.truckPrice, days: q.truckDays, free: 0, effective: q.truckPrice });
@@ -166,9 +176,9 @@ export async function approve(base: string, id: number, alternatives = false) {
   const list = alternatives ? run.alternative?.orders : run.status === "review" ? run.proposed : null;
   if (!list || (alternatives && run.alternative?.sent)) return run;
   if (!(alternatives ? run.alternative.ok : run.mandate.ok)) return { ...run, error: merchantAgent.speech.outsideMandate };
-  for (const o of list) {
-    await a2aSend(base, o.distributor, { type: "purchase_order", runId: id, lines: o.lines, total: o.total });
-  }
+  await Promise.all(
+    list.map((o: any) => a2aSend(base, o.distributor, { type: "purchase_order", runId: id, lines: o.lines, total: o.total })),
+  );
   await saveView(id, (v) => {
     if (alternatives) v.alternative.sent = true;
     else v.status = "ordered";
