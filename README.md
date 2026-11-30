@@ -101,7 +101,7 @@ No keys are needed.
 docker compose up --build
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. It opens the counter.
 
 For live voice, copy `.env.example` to `.env` and add:
 

@@ -207,10 +207,6 @@ main:not(:has(.stage)) { width: 100%; max-width: 720px; margin: 0 auto; padding:
 .v-mobile .ov-bigtext { font-size: 30px; line-height: 34px; }
 .v-mobile .ov-done svg { width: 44px; height: 44px; }
 
-/* ---------- Home ---------- */
-.home h1 { font-size: 32px; margin: 8px 0 4px; }
-.home .lead { color: var(--muted); margin: 0 0 12px; }
-
 /* ---------- Small screens ---------- */
 @media (max-width: 899px) {
   .dev-tablet { height: auto; padding: 8px; border-radius: 24px; }
