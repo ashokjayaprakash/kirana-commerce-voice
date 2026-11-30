@@ -241,6 +241,15 @@ main:not(:has(.stage)) { width: 100%; max-width: 720px; margin: 0 auto; padding:
   .grille { height: 60px; }
 }
 
+.sheet, .sheet > * { flex-shrink: 0; }
+@media (max-width: 599px) {
+  .shellbar { padding: 6px 10px; gap: 4px 8px; }
+  .shellbar-name { font-size: 16px; }
+  .shellbar-modes a { font-size: 13px; padding: 4px 7px; }
+  .shellbar-tools { gap: 4px 6px; margin-left: 0; width: 100%; justify-content: space-between; }
+  .seg button { padding: 4px 7px; font-size: 11px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wave i, .mic .ring, .fresh, .sb-big, .pipe .bar { animation: none !important; transition: none !important; }
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 /* ---------- Lines: bill lines, owner changes ---------- */
 
@@ -14,19 +14,20 @@ export type LineItem = {
   tone?: "out";
 };
 
-/** Rows with a fresh-in animation for keys that were not on screen before. */
+/** Rows with a fresh-in animation for keys that were not on screen before (the class stays, so it plays once). */
 export function Lines({ items, empty }: { items: LineItem[]; empty?: React.ReactNode }) {
-  const seen = useRef(new Set<string>());
-  const first = useRef(true);
-  useEffect(() => {
-    items.forEach((i) => seen.current.add(i.key));
-    first.current = false;
-  });
+  const seen = useRef<Set<string> | null>(null);
+  const fresh = useRef(new Set<string>());
+  if (seen.current === null) seen.current = new Set(); // first render: no animation for rows that were already there
+  else
+    for (const i of items)
+      if (!seen.current.has(i.key)) fresh.current.add(i.key);
+  items.forEach((i) => seen.current!.add(i.key));
   if (!items.length) return <>{empty}</>;
   return (
     <ul className="lines">
       {items.map((l) => (
-        <li key={l.key} className={`line${l.tone === "out" ? " out" : ""}${!first.current && !seen.current.has(l.key) ? " fresh" : ""}`}>
+        <li key={l.key} className={`line${l.tone === "out" ? " out" : ""}${fresh.current.has(l.key) ? " fresh" : ""}`}>
           <span className="line-text">
             <span className="line-name">{l.name}</span>
             {l.meta && <span className="line-meta">{l.meta}</span>}
