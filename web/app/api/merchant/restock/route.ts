@@ -4,6 +4,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const base = process.env.WEB_URL || new URL(req.url).origin;
+  const base = new URL(req.url).origin;
   return Response.json({ runId: await startRun(base) });
 }

@@ -47,10 +47,10 @@ New code is written here from scratch; small data files and prompts in `data/` a
 - `web/`: Next.js (App Router, latest stable), plain CSS, `postgres` (porsager) driver, raw SQL, `qrcode`.
 - `agent/`: `@livekit/agents`, `@livekit/agents-plugin-sarvam`, `@livekit/agents-plugin-openai` (Sarvam LLM through the
   OpenAI-compatible endpoint), as in the reference `apps/voice`.
-- `db/schema.sql` + `db/seed.ts` (reads `data/`). Postgres 16.
+- `web/lib/schema.ts` + `db/seed.ts` (reads `data/`). Postgres 16.
 - `docker-compose.yml`: `postgres`, `livekit` (`livekit/livekit-server --dev`), `web`, `agent`.
 
-## Data model (`db/schema.sql`, owned by T1)
+## Data model (`web/lib/schema.ts`, owned by T1)
 
 | Table | Columns (main) |
 |---|---|
