@@ -70,3 +70,4 @@ create table if not exists tool_log (
   result jsonb,
   created_at timestamptz not null default now()
 );
+alter table purchase_orders add column if not exists created_at timestamptz not null default now();
