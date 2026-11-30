@@ -1,6 +1,6 @@
 # Deploy
 
-Targets: web on Vercel, Postgres on Neon, voice agent on LiveKit Cloud (`kirana-counter`).
+Targets: web on Vercel, Postgres on Neon, voice agent on LiveKit Cloud (`kirana-voice-cloud`).
 Run these from the main checkout (repo root). Nothing here has been run yet.
 
 ## Facts
@@ -9,7 +9,7 @@ Run these from the main checkout (repo root). Nothing here has been run yet.
 - The DB schema is the TS module `web/lib/schema.ts`. On the first request `/api/health` or `/api/counter/state` applies it
   and seeds an empty database once per process (`web/lib/ensure-db.ts`). No manual migration.
 - `web/lib/db.ts` uses TLS for any non-local host, `max: 3`, `prepare: false` (Neon pooler safe).
-- The agent is built from the root `Dockerfile` with the repo root as context; `livekit.toml` at the root names it `kirana-counter`.
+- The agent is built from the root `Dockerfile` with the repo root as context; `livekit.toml` at the root names it `kirana-voice-cloud`.
 - Restock/A2A self-calls use the request origin, so preview and prod URLs both work.
 
 ## 1. Vercel + Neon
@@ -46,13 +46,13 @@ Deploy code changes with `scripts/deploy-agent.sh`. The lk CLI builds from one f
 `data/shop.json` into a temp folder with its own Dockerfile and runs `lk agent deploy` on it.
 Secret change: `lk agent update-secrets --id CA_jPVw7g8R5Pwv --secrets WEB_URL=...`.
 
-The local compose `agent` registers under the same name in the same project: stop it (`docker compose stop agent`)
-while the live site is being used, or it takes the live sessions and writes to the local database.
+`docker compose` always uses the bundled local LiveKit and the local agent (`kirana-voice-local`), whatever `.env` says.
+The LiveKit Cloud keys in `.env` are used only by the cloud agent deploy and Vercel (`kirana-voice-cloud`), so the two never share sessions.
 
 ## 3. Check
 ```
 lk agent status .
-lk agent logs .                    # expect worker registered, name kirana-counter
+lk agent logs .                    # expect worker registered, name kirana-voice-cloud
 curl -s $WEB_URL/api/health        # {"ok":true,"db":true,"keys":{...true}}
 scripts/smoke.sh $WEB_URL          # all PASS
 ```

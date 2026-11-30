@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 // Must match the name the agent worker registers with (agent/src/config.ts).
-const AGENT_NAME = "kirana-counter";
+const AGENT_NAME = process.env.LIVEKIT_AGENT_NAME || "kirana-voice-cloud";
 
 export async function GET(req: Request) {
   const e = process.env;

@@ -18,7 +18,8 @@ export const shop = JSON.parse(
   };
 };
 
-export const AGENT_NAME = "kirana-counter";
+// Cloud agent and Vercel use the default; docker compose sets kirana-voice-local. Same value in web/app/api/livekit/token/route.ts.
+export const AGENT_NAME = process.env.LIVEKIT_AGENT_NAME || "kirana-voice-cloud";
 export const webUrl = process.env.WEB_URL || "http://localhost:3000";
 export const sarvamKey = process.env.SARVAM_API_KEY || "";
 export const sarvamBase = process.env.SARVAM_BASE_URL || "https://api.sarvam.ai/v1";

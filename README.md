@@ -42,7 +42,10 @@ Optional keys: copy `.env.example` to `.env` and fill in:
 
 - **Sarvam** (`SARVAM_API_KEY`): voice (speech-to-text, text-to-speech) and the LLM.
 - **LiveKit** (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`): voice transport. Use a LiveKit Cloud free
-  plan, or leave the defaults to use the bundled local server.
+  plan for the deployed site.
+
+`docker compose` always uses the bundled local LiveKit and the local agent (`kirana-voice-local`), whatever `.env` says.
+The LiveKit Cloud keys in `.env` are used only by the cloud agent deploy and Vercel (`kirana-voice-cloud`).
 
 Every variable is listed in `.env.example` with a one-line note.
 

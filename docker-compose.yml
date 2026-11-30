@@ -23,15 +23,16 @@ services:
     environment:
       DATABASE_URL: postgres://kirana:kirana@postgres:5432/kirana
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
-      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-}
-      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
+      LIVEKIT_AGENT_NAME: kirana-voice-local
       AGENT_KEY: ${AGENT_KEY:-}
 
   livekit:
     image: livekit/livekit-server
-    command: --dev --bind 0.0.0.0
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
     ports:
       - "7880:7880"
       - "7881:7881"
@@ -41,12 +42,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    depends_on: [livekit]
+    # Shares the livekit container's network so the agent reaches media at 127.0.0.1 like the browser does.
+    network_mode: "service:livekit"
+    depends_on: [livekit, web]
     environment:
       WEB_URL: http://web:3000
-      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
-      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      LIVEKIT_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
+      LIVEKIT_AGENT_NAME: kirana-voice-local
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       AGENT_KEY: ${AGENT_KEY:-}
 
