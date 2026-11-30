@@ -44,8 +44,9 @@ export async function cancelBill(): Promise<Bill> {
   return getBill();
 }
 
-export async function startCheckout(): Promise<Bill> {
+export async function startCheckout(): Promise<Bill | null> {
   const b = await getBill();
+  if (!b.lines.length) return null;
   await sql`update bills set status = 'checkout' where id = ${b.id}`;
   return getBill(b.id);
 }

@@ -9,13 +9,13 @@ import { buildModels } from "./models.js";
 const toolRules = `${shop.brand.counterPersona}
 
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
-- one match in stock: call add_to_bill with its sku and qty (1 unless the shopper says a count; qty is a count, never a size).
+- one clear match in stock: call add_to_bill at once with its sku and qty (1 unless the shopper says a count; qty is a count, never a size), then confirm briefly with the new total from the tool result ("Marie biscuits போட்டுட்டேன், total ₹40"). Never ask "add pannatuma / add kar doon?" for a clear available item.
 - many matches: read the options with prices and ask which one. Add nothing yet.
-- none / out of stock: say it is not available, offer the substitute with its price if there is one. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
+- none / out of stock: say it is not available, offer the substitute with its price if there is one, and add the substitute only after the shopper says yes. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
 - nearMatches in the result: the item was not matched exactly. Read the nearMatches with prices and ask which one the shopper means, then call check_stock again with the exact title.
-- "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
+- "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment. If show_bill_qr returns an error, say the bill is empty and ask what they want.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
-Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Reply in one short sentence, about 12 words at most, key number first. Never tell the shopper a stock count or how many are left, in any language: say only that it is available, with its price ("Chakra Gold tea 250 g, ₹150. Add pannatuma?"); if out of stock say it is not available and offer the substitute. Bill status: give only the total and item count. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
+Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Reply in one short sentence, about 12 words at most, key number first. Never tell the shopper a stock count or how many are left, in any language: say only that it is available, with its price ("Chakra Gold tea 250 g, ₹150"); if out of stock say it is not available and offer the substitute. Bill status: give only the total and item count; the total comes only from the "Current bill" note or a tool result, never invent it. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
 
 /** Counter prompt: the shared rules plus the reply rule of the current base language. */
 const counterInstructions = (lang: string) => `${toolRules}\n${shop.voice.languages[lang].reply} Answer in the language and mixing the shopper uses.`;
@@ -165,7 +165,14 @@ class CounterAgent extends voice.Agent {
         : `${m.title}: not available.${m.substitute ? ` Substitute: ${fact(m.substitute)}, available.` : ""}`,
     );
     if (!lines.length && res?.candidates?.length) lines.push(`Candidates (ask which one): ${res.candidates.map(fact).join("; ")}.`);
-    return lines.length ? `Catalog facts for this turn (use only these; never mention other products or prices): ${lines.join(" ")}` : null;
+    const b = res?.bill;
+    const billLine = b
+      ? b.lines?.length
+        ? `Current bill: ${b.lines.length} items: ${b.lines.map((l: any) => `${l.title} x${l.qty} ₹${l.lineTotal}`).join(", ")}; total ₹${b.total}. Quote only this total.`
+        : "Current bill: empty (total ₹0). Quote only this total; say the bill is empty."
+      : "";
+    const facts = lines.length ? `Catalog facts for this turn (use only these; never mention other products or prices): ${lines.join(" ")}` : "";
+    return facts || billLine ? [facts, billLine].filter(Boolean).join(" ") : null;
   }
 }
 

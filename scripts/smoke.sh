@@ -569,10 +569,35 @@ if c.get("kind") != "missed" or not any("Not stocked" in r["label"] for r in c.g
     err = "card " + str(c.get("kind")) + " rows " + str(c.get("rows"))
 '
 
-# 49. leave the shop clean
+# 49. grounded bill and empty checkout
+post /api/counter/reset "{}"
+post /api/counter/checkout "{}"
+if [ "$HTTP_CODE" = "400" ] && grep -q "bill is empty" "$TMP"; then pass "49a empty checkout refused"; else fail "49a empty checkout refused" "HTTP $HTTP_CODE $(head -c 120 "$TMP")"; fi
+get /api/counter/state
+check "49b bill still open" '
+if d.get("bill", {}).get("status") != "open":
+    err = "status " + str(d.get("bill", {}).get("status"))
+'
+get "/api/counter/lookup?text=marie%20biscuit"
+check "49c lookup has empty bill and mention" '
+b = d.get("bill") or {}
+if b.get("total") != 0 or b.get("lines") != [] or not d.get("mentioned"):
+    err = str(b) + " mentioned " + str(len(d.get("mentioned", [])))
+'
+MARIE_SKU=$(python3 -c "import json; print(json.load(open('$TMP'))['mentioned'][0]['sku'])" 2>/dev/null)
+MARIE_PRICE=$(python3 -c "import json; print(json.load(open('$TMP'))['mentioned'][0]['price'])" 2>/dev/null)
+post /api/counter/bill/lines "{\"sku\":\"$MARIE_SKU\",\"qty\":1}"
+get "/api/counter/lookup?text=marie%20biscuit"
+check "49d lookup shows bill total after add" '
+b = d.get("bill") or {}
+if float(b.get("total", -1)) != float('"$MARIE_PRICE"') or len(b.get("lines", [])) != 1:
+    err = str(b)
+'
+
+# 50. leave the shop clean
 post /api/counter/reset "{}"
 post /api/owner/reset "{}"
-check "49 reset counter and owner at the end" '
+check "50 reset counter and owner at the end" '
 if d.get("ok") is not True:
     err = "ok is not true"
 '
