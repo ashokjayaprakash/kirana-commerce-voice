@@ -47,10 +47,10 @@ New code is written here from scratch; small data files and prompts in `data/` a
 - `web/`: Next.js (App Router, latest stable), plain CSS, `postgres` (porsager) driver, raw SQL, `qrcode`.
 - `agent/`: `@livekit/agents`, `@livekit/agents-plugin-sarvam`, `@livekit/agents-plugin-openai` (Sarvam LLM through the
   OpenAI-compatible endpoint), as in the reference `apps/voice`.
-- `db/schema.sql` + `db/seed.ts` (reads `data/`). Postgres 16.
+- `web/lib/schema.ts` + `db/seed.ts` (reads `data/`). Postgres 16.
 - `docker-compose.yml`: `postgres`, `livekit` (`livekit/livekit-server --dev`), `web`, `agent`.
 
-## Data model (`db/schema.sql`, owned by T1)
+## Data model (`web/lib/schema.ts`, owned by T1)
 
 | Table | Columns (main) |
 |---|---|
@@ -104,7 +104,7 @@ All JSON. Agent calls send `x-agent-key: $AGENT_KEY` (any value locally; skipped
 | T3 Voice | Sonnet | T1 | `agent/**`, `web/app/api/livekit/**`, `web/app/counter/voice-panel.tsx`, compose services `livekit` + `agent` | With keys: speaking at /counter adds items and the agent speaks Tamil replies; without keys: panel shows "Voice key not set", worker exits cleanly or idles, compose stays up |
 | T4 Restock | Sonnet | T1 | `web/app/merchant/**`, `web/app/distributor/**`, `web/app/api/{merchant,a2a,distributor}/**`, `web/lib/restock/**` | "Run restock check" → both distributor agents quote over A2A, bargaining within floor, best offer per item with reason, mandate bar, Approve → Chennai order placed, Sri Balaji order waits for his approve/reject; works with LLM off (data prices) |
 | T5 Docs + env | Haiku | T2, T3, T4 | `README.md`, `.env.example` | README: what, run, keys optional and where, screens; `.env.example` lists every env var read in code with empty values |
-| T6 Deploy | Sonnet + orchestrator | T5, user keys | `vercel.json`, `agent/livekit.toml`, `agent/Dockerfile`, `DEPLOY.md` | Live URL loads; agent deployed to LiveKit Cloud |
+| T6 Deploy | Sonnet + orchestrator | T5, user keys | root `livekit.toml`, root `Dockerfile` (agent), `DEPLOY.md` | Live URL loads; agent deployed to LiveKit Cloud |
 | T7 Smoke | Haiku | T2 | `scripts/smoke.sh` | Script runs the typed happy path against a URL and prints PASS/FAIL per step |
 
 Gaps after submission: credit book ("Kumar account-la podu" + balance), customer stock check with substitute as its

@@ -19,7 +19,7 @@ services:
       dockerfile: web/Dockerfile
     depends_on:
       postgres: { condition: service_healthy }
-    ports: ["3000:3000"]
+    ports: ["${WEB_PORT:-3000}:3000"]
     environment:
       DATABASE_URL: postgres://kirana:kirana@postgres:5432/kirana
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
@@ -40,7 +40,7 @@ services:
   agent:
     build:
       context: .
-      dockerfile: agent/Dockerfile
+      dockerfile: Dockerfile
     depends_on: [livekit]
     environment:
       WEB_URL: http://web:3000

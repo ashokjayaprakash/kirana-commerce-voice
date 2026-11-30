@@ -1,22 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { sql } from "./db";
+import { schemaSql } from "./schema";
 import { catalog, shop } from "./shop";
 
-// Schema location: repo root in dev, /app/db in Docker (SCHEMA_PATH overrides).
-function schemaSql() {
-  const candidates = [process.env.SCHEMA_PATH, join(process.cwd(), "../db/schema.sql"), join(process.cwd(), "db/schema.sql")];
-  for (const p of candidates) {
-    if (!p) continue;
-    try {
-      return readFileSync(p, "utf8");
-    } catch {}
-  }
-  throw new Error("db/schema.sql not found");
-}
-
 export async function applySchema() {
-  await sql.unsafe(schemaSql());
+  await sql.unsafe(schemaSql);
 }
 
 async function loadProducts() {

@@ -1,0 +1,7 @@
+# LiveKit Cloud agent config. `lk agent create` (run from the repo root) fills in subdomain and id.
+[project]
+  subdomain = ""
+
+[agent]
+  id = ""
+  name = "kirana-counter"

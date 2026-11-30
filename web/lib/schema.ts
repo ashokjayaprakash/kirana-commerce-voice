@@ -1,3 +1,5 @@
+// Single source of truth for the schema (a TS string so it ships in the Vercel bundle without fs).
+export const schemaSql = `
 create table if not exists products (
   sku text primary key,
   title text not null,
@@ -71,3 +73,4 @@ create table if not exists tool_log (
   created_at timestamptz not null default now()
 );
 alter table purchase_orders add column if not exists created_at timestamptz not null default now();
+`;
