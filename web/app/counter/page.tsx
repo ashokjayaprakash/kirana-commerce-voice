@@ -1,8 +1,8 @@
 import CounterClient from "./counter-client";
-import "./counter.css";
+import { shop } from "@/lib/shop";
 
-export const metadata = { title: "Counter | Murugan Stores" };
+export const metadata = { title: `Counter | ${shop.brand.storeName}` };
 
 export default function Page() {
-  return <CounterClient />;
+  return <CounterClient storeName={shop.brand.storeName} upiVpa={shop.store.upiVpa} />;
 }
