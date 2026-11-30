@@ -39,7 +39,8 @@ function tokenScore(q: string, words: string[]) {
   return best;
 }
 
-export async function resolveItem(text: string): Promise<Resolution> {
+/** anyStock: owner lookup, every top-scored match whether or not it is in stock (no substitute). */
+export async function resolveItem(text: string, opts: { anyStock?: boolean } = {}): Promise<Resolution> {
   const tokens = tokenize(text);
   const qty = parseQty(tokens);
   const q = itemTokens(tokens);
@@ -58,6 +59,10 @@ export async function resolveItem(text: string): Promise<Resolution> {
 
   const toMatch = (r: any): Match => ({ sku: r.sku, title: r.title, price: r.price, stock: r.stock, unit: r.unit });
   const top = scored.filter((x) => x.score >= scored[0].score - 0.001);
+  if (opts.anyStock) {
+    const all = top.slice(0, MAX_OPTIONS).map((x) => toMatch(x.r));
+    return { resolution: all.length > 1 ? "many" : "one", matches: all, qty };
+  }
   const inStock = top.filter((x) => x.r.stock > 0);
 
   if (inStock.length === 1) return { resolution: "one", matches: [toMatch(inStock[0].r)], qty };

@@ -198,6 +198,247 @@ if not d.get("products"):
     err = "no products in response"
 '
 
+# ---- day-to-day checks: counter then owner, each against a freshly reset shop ----
+
+# browse_val SKU FIELD -> prints that product field from /api/browse (empty on failure)
+browse_val() {
+  get /api/browse
+  python3 -c "import json, sys
+d = json.load(open(sys.argv[1]))
+print(next((p[sys.argv[3]] for p in d.get('products', []) if p['sku'] == sys.argv[2]), ''))" "$TMP" "$1" "$2" 2>/dev/null
+}
+
+# 20. fresh start: reset counter (also reseeds stock) and owner
+post /api/counter/reset "{}"
+post /api/owner/reset "{}"
+check "20 reset counter and owner" '
+if d.get("ok") is not True:
+    err = "ok is not true"
+'
+
+# 21. counter: add one item
+post /api/counter/text '{"text":"oru salt"}'
+check "21 counter add salt" '
+if not any("salt" in l["title"].lower() for l in d.get("bill", {}).get("lines", [])):
+    err = "no Salt line in bill"
+'
+
+# 22. several matches ask (oil)
+post /api/counter/text '{"text":"oil"}'
+check "22 counter several matches ask" '
+r = d.get("reply", "")
+if r.lower().count("oil") < 2 or len(d.get("bill", {}).get("lines", [])) != 1:
+    err = "reply is " + repr(r)
+'
+
+# 23. naming one picks it
+post /api/counter/text '{"text":"sundrop"}'
+check "23 counter name picks Sundrop" '
+lines = d.get("bill", {}).get("lines", [])
+if not any("sundrop" in l["title"].lower() for l in lines):
+    err = "no Sundrop line in bill"
+'
+
+# 24. out of stock -> substitute, "seri" adds it
+post /api/counter/text '{"text":"oru Aashirvaad atta"}'
+OOS_OFFER=no; grep -q Pillsbury "$TMP" && OOS_OFFER=yes
+post /api/counter/text '{"text":"seri"}'
+check "24 counter out-of-stock substitute + seri" '
+lines = d.get("bill", {}).get("lines", [])
+if "'"$OOS_OFFER"'" != "yes":
+    err = "no Pillsbury offer in reply"
+elif not any("pillsbury" in l["title"].lower() for l in lines):
+    err = "no Pillsbury line after seri"
+'
+
+# 25. "<item> vendam" removes
+post /api/counter/text '{"text":"pillsbury vendam"}'
+check "25 counter item vendam removes" '
+lines = d.get("bill", {}).get("lines", [])
+if any("pillsbury" in l["title"].lower() for l in lines):
+    err = "Pillsbury still in bill"
+elif len(lines) != 2:
+    err = "expected 2 lines, got " + str(len(lines))
+'
+
+# 26. bill pannu -> checkout + UPI
+post /api/counter/text '{"text":"bill pannu"}'
+check "26 counter bill pannu checkout + UPI" '
+if d.get("bill", {}).get("status") != "checkout":
+    err = "status is " + str(d.get("bill", {}).get("status"))
+elif not ((d.get("upi") or {}).get("qrDataUrl") or "").startswith("data:image"):
+    err = "no UPI QR"
+'
+SALT_BEFORE="$(browse_val SALT_1_KG stock)"
+SUN_BEFORE="$(browse_val SUNDROP_SUNFLOWER_OIL_1_L stock)"
+SALE_TOTAL=$((24 + 195))
+
+# 27. paid -> sale saved, stock down, lastPaid set
+post /api/counter/text '{"text":"paid"}'
+SALT_AFTER="$(browse_val SALT_1_KG stock)"
+SUN_AFTER="$(browse_val SUNDROP_SUNFLOWER_OIL_1_L stock)"
+get /api/counter/state
+check "27 counter paid: stock down, lastPaid set" '
+lp = d.get("lastPaid") or {}
+if not lp.get("id"):
+    err = "lastPaid not set"
+elif lp.get("total") != '"$SALE_TOTAL"':
+    err = "lastPaid total " + str(lp.get("total")) + " != '"$SALE_TOTAL"'"
+elif ('"${SALT_BEFORE:-0}"' - '"${SALT_AFTER:-0}"', '"${SUN_BEFORE:-0}"' - '"${SUN_AFTER:-0}"') != (1, 1):
+    err = "stock before/after salt " + "'"$SALT_BEFORE/$SALT_AFTER"'" + " sundrop " + "'"$SUN_BEFORE/$SUN_AFTER"'"
+'
+
+# 28. unknown text -> Puriyala
+post /api/counter/text '{"text":"asdf qwer"}'
+check "28 counter unknown text" '
+if "Puriyala" not in str(d.get("reply", "")):
+    err = "reply is " + repr(d.get("reply"))
+'
+
+# 29. owner item card
+AASH_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG stock)"
+post /api/owner/text '{"text":"toor dal evlo irukku"}'
+check "29 owner item card" '
+c = d.get("card") or {}
+if c.get("kind") != "item" or "toor" not in c.get("title", "").lower():
+    err = "card is " + str(c.get("kind")) + " " + str(c.get("title"))
+'
+
+# 30. stock-in for an out-of-stock item
+post /api/owner/text '{"text":"aashirvaad atta 10 vandhuchu"}'
+check "30 owner stock-in out-of-stock item +10" '
+s = [c for c in d.get("changes", []) if c["kind"] == "stock"]
+if len(s) != 1 or "aashirvaad" not in s[0]["title"].lower() or s[0]["label"] != "+10":
+    err = "stock changes: " + str(s)
+'
+
+# 31. ambiguous stock-in asks, nothing changes
+post /api/owner/text '{"text":"atta 5 vandhuchu"}'
+check "31 owner ambiguous stock-in asks" '
+r = d.get("reply", "")
+s = [c for c in d.get("changes", []) if c["kind"] == "stock"]
+if "Aashirvaad" not in r or "Pillsbury" not in r or "Edhu" not in r:
+    err = "reply is " + repr(r)
+elif len(s) != 1 or s[0]["label"] != "+10":
+    err = "draft changed: " + str(s)
+'
+
+# 32. naming one picks it (merges into the Aashirvaad line)
+post /api/owner/text '{"text":"aashirvaad"}'
+check "32 owner name picks Aashirvaad (+5)" '
+s = [c for c in d.get("changes", []) if c["kind"] == "stock"]
+if len(s) != 1 or s[0]["label"] != "+15" or "aashirvaad" not in s[0]["title"].lower():
+    err = "stock changes: " + str(s)
+'
+
+# 33. price per kilo on a 5 kg pack
+post /api/owner/text '{"text":"ponni rice kilo 72"}'
+check "33 owner price per kilo -> 360" '
+p = [c for c in d.get("changes", []) if c["kind"] == "price"]
+if len(p) != 1 or not p[0]["label"].endswith("360"):
+    err = "price changes: " + str(p)
+'
+
+# 34. price guard
+post /api/owner/text '{"text":"ponni rice vilai 72"}'
+check "34 owner price guard, no change" '
+p = [c for c in d.get("changes", []) if c["kind"] == "price"]
+if len(p) != 1 or not p[0]["label"].endswith("360"):
+    err = "price changes: " + str(p)
+'
+
+# 35. correction
+post /api/owner/text '{"text":"thappu 345"}'
+check "35 owner correction -> 345" '
+p = [c for c in d.get("changes", []) if c["kind"] == "price"]
+if len(p) != 1 or not p[0]["label"].endswith("345"):
+    err = "price changes: " + str(p)
+'
+
+# 36. undo removes the last line
+post /api/owner/text '{"text":"thappu"}'
+check "36 owner undo removes last line" '
+if any(c["kind"] == "price" for c in d.get("changes", [])):
+    err = "price line still there"
+'
+
+# 37. set the price again, now 345
+post /api/owner/text '{"text":"ponni rice kilo 69"}'
+check "37 owner price again -> 345" '
+p = [c for c in d.get("changes", []) if c["kind"] == "price"]
+if len(p) != 1 or not p[0]["label"].endswith("345"):
+    err = "price changes: " + str(p)
+'
+
+# 38. low card
+post /api/owner/text '{"text":"enna stock kammi"}'
+check "38 owner low card" '
+if (d.get("card") or {}).get("kind") != "low":
+    err = "card kind is " + str((d.get("card") or {}).get("kind"))
+'
+
+# 39. restock line
+post_slow /api/owner/text '{"text":"restock"}'
+check "39 owner restock line" '
+if not any(c["kind"] == "restock" for c in d.get("changes", [])):
+    err = "no restock change in draft"
+'
+
+# 40. approve -> confirm
+post /api/owner/text '{"text":"approve"}'
+check "40 owner approve -> confirm" '
+if d.get("phase") != "confirm":
+    err = "phase is " + str(d.get("phase"))
+'
+
+# 41. vendam -> back to edit, drafts kept
+post /api/owner/text '{"text":"vendam"}'
+check "41 owner vendam -> edit, drafts kept" '
+kinds = sorted(c["kind"] for c in d.get("changes", []))
+if d.get("phase") != "edit" or kinds != ["price", "restock", "stock"]:
+    err = "phase " + str(d.get("phase")) + " changes " + str(kinds)
+'
+
+# 42. approve again -> confirm
+post /api/owner/text '{"text":"approve"}'
+check "42 owner approve again -> confirm" '
+if d.get("phase") != "confirm":
+    err = "phase is " + str(d.get("phase"))
+'
+
+# 43. aama -> saved
+post /api/owner/text '{"text":"aama"}'
+check "43 owner aama -> saved" '
+if d.get("phase") != "saved":
+    err = "phase is " + str(d.get("phase"))
+'
+
+# 44. browse shows the new stock and price
+AASH_AFTER="$(browse_val AASHIRVAAD_ATTA_5_KG stock)"
+PONNI_PRICE="$(browse_val PONNI_RICE_5_KG price)"
+if [ "$((${AASH_AFTER:-0} - ${AASH_BEFORE:-0}))" = "15" ] && [ "$PONNI_PRICE" = "345.0" -o "$PONNI_PRICE" = "345" ]; then
+  pass "44 browse shows Aashirvaad stock +15 and Ponni price 345"
+else
+  fail "44 browse shows new stock and price" "Aashirvaad $AASH_BEFORE -> $AASH_AFTER, Ponni price $PONNI_PRICE"
+fi
+
+# 45. sales card includes the counter sale from this run
+post /api/owner/text '{"text":"innaiku sales"}'
+check "45 owner sales card includes counter sale" '
+c = d.get("card") or {}
+n = int("".join(ch for ch in c.get("big", "") if ch.isdigit()) or 0)
+if c.get("kind") != "sales" or n < '"$SALE_TOTAL"':
+    err = "card " + str(c.get("kind")) + " big " + str(c.get("big"))
+'
+
+# 46. leave the shop clean
+post /api/counter/reset "{}"
+post /api/owner/reset "{}"
+check "46 reset counter and owner at the end" '
+if d.get("ok") is not True:
+    err = "ok is not true"
+'
+
 if [ "$FAILS" -gt 0 ]; then
   echo "$FAILS step(s) failed"
   exit 1

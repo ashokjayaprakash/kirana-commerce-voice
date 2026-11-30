@@ -20,11 +20,11 @@ export async function POST(req: Request) {
       if (!sku) {
         const item = String(b.item ?? "").trim();
         if (!item) return Response.json({ error: "Give an item name" }, { status: 400 });
-        const r = await resolveItem(item);
+        const r = await resolveItem(item, { anyStock: true });
         if (r.matches.length === 0) return Response.json({ error: `No item found for ${item}` });
         if (r.matches.length > 1)
           return Response.json({
-            ask: "Several matches: ask which one",
+            ask: "Several matches: read the options to the owner, ask which one, then call again with the full title",
             matches: r.matches.map((m) => ({ sku: m.sku, title: m.title, stock: m.stock, price: m.price })),
           });
         sku = r.matches[0].sku;

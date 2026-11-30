@@ -280,7 +280,7 @@ async function finish(applied: any[]) {
 
 export async function resetOwner() {
   await sql`truncate owner_changes restart identity`;
-  await sql`delete from settings where key in ('owner_card', 'owner_phase', 'owner_saved')`;
+  await sql`delete from settings where key in ('owner_card', 'owner_phase', 'owner_saved', 'owner_pending')`;
   await sql`delete from messages where channel = 'owner'`;
 }
 
@@ -302,9 +302,48 @@ function numberIn(tokens: string[]): number | null {
   return null;
 }
 
+type Opt = { sku: string; title: string; price: number };
+type Pending =
+  | { kind: "stock"; qty: number; options: Opt[] }
+  | { kind: "price"; price: number; perKg: boolean; options: Opt[] };
+const ORDINALS: Record<string, number> = { first: 0, onnu: 0, rendu: 1, second: 1, moonu: 2, third: 2 };
+
+/** Price change for a resolved item; "kilo 72" on a "5 kg" pack means 5 x 72. */
+async function applyPrice(m: Opt, n: number, perKg: boolean): Promise<string> {
+  const size = Number(/(\d+(?:\.\d+)?)\s*kg\b/i.exec(m.title)?.[1] ?? 0);
+  const kilo = perKg && size > 0;
+  const price = kilo ? n * size : n;
+  if (price < m.price * 0.5 || price > m.price * 2)
+    return fill(R.priceCheck, { item: m.title, current: inr(m.price), asked: inr(n) });
+  const { change } = await setPrice(m.sku, price, kilo ? `${inr(n)} a kilo` : undefined);
+  return fill(R.priceSet, { item: change.title, label: change.label });
+}
+
+async function applyPending(p: Pending, o: Opt): Promise<string> {
+  if (p.kind === "stock") {
+    const c = await addStock(o.sku, p.qty);
+    return fill(R.stockAdded, { item: c.title, label: c.label });
+  }
+  return applyPrice(o, p.price, p.perKg);
+}
+
 export async function handleText(said: string, base: string): Promise<string> {
   const tokens = tokenize(said);
   const phase = await getPhase();
+
+  // an earlier "which one?": a line naming one option (or first/second) applies it, anything else drops it
+  const pending = await getSetting<Pending>("owner_pending");
+  if (pending) {
+    await sql`delete from settings where key = 'owner_pending'`;
+    let pick: Opt | undefined;
+    const ord = tokens.length <= 2 ? tokens.map((t) => ORDINALS[t]).find((x) => x !== undefined) : undefined;
+    if (ord !== undefined) pick = pending.options[ord];
+    else if (!any(tokens, STOCK_IN) && !any(tokens, PRICE) && !any(tokens, FIX)) {
+      const r = await resolveItem(said, { anyStock: true });
+      if (r.resolution === "one") pick = pending.options.find((o) => o.sku === r.matches[0].sku);
+    }
+    if (pick) return applyPending(pending, pick);
+  }
 
   if (phase === "confirm") {
     if (any(tokens, NO)) {
@@ -359,27 +398,29 @@ export async function handleText(said: string, base: string): Promise<string> {
   const isAsk = any(tokens, ASK);
   if (!(wantsPrice || isStockIn || isAsk)) return R.unknown;
   const itemText = tokens.filter((t) => !MARKERS.some((s) => s.has(t))).join(" ");
-  const r = await resolveItem(itemText);
+  const r = await resolveItem(itemText, isAsk && !isStockIn && !wantsPrice ? {} : { anyStock: true });
   const m = r.matches[0];
   if (!m) return R.noItem;
+
+  const options: Opt[] = r.matches.map((x) => ({ sku: x.sku, title: x.title, price: x.price }));
+  const askWhich = async (p: Pending) => {
+    await putSetting("owner_pending", p);
+    return fill(R.ask, { list: options.map((o) => o.title).join(", ") });
+  };
 
   if (isStockIn) {
     const n = numberIn(tokens);
     if (n === null) return R.unknown;
+    if (options.length > 1) return askWhich({ kind: "stock", qty: Math.max(1, Math.round(n)), options });
     const c = await addStock(m.sku, Math.max(1, Math.round(n)));
     return fill(R.stockAdded, { item: c.title, label: c.label });
   }
   if (wantsPrice && !isAsk) {
     const n = numberIn(tokens.filter((t) => /^\d/.test(t)).reverse());
     if (n === null) return R.unknown;
-    // "kilo 72" on a "5 kg" pack means per kg: price the pack at 5 x 72
-    const size = Number(/(\d+(?:\.\d+)?)\s*kg\b/i.exec(m.title)?.[1] ?? 0);
-    const perKg = size > 0 && tokens.includes("kilo");
-    const price = perKg ? n * size : n;
-    if (price < m.price * 0.5 || price > m.price * 2)
-      return fill(R.priceCheck, { item: m.title, current: inr(m.price), asked: inr(n) });
-    const { change } = await setPrice(m.sku, price, perKg ? `${inr(n)} a kilo` : undefined);
-    return fill(R.priceSet, { item: change.title, label: change.label });
+    const perKg = tokens.includes("kilo");
+    if (options.length > 1) return askWhich({ kind: "price", price: n, perKg, options });
+    return applyPrice(options[0], n, perKg);
   }
   const [p] = await sql`select * from products where sku = ${m.sku}`;
   const card = await saveCard(itemCard(p));

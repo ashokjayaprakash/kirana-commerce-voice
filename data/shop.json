@@ -139,6 +139,7 @@
       "saved": "Sari, save pannitten.",
       "saveFailed": "Save aagala: {error}",
       "cancelled": "Sari, thirumba maathalaam.",
+      "ask": "{list}. Edhu?",
       "noItem": "Entha item-nu puriyala, thirumbi sollunga",
       "priceCheck": "{item} ippo {current}. {asked} sariya? Pack vilai sollunga.",
       "unknown": "Puriyala, thirumbi sollunga"
