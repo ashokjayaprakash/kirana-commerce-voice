@@ -1,0 +1,9 @@
+{
+  "name": "kirana-commerce-voice",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "db:seed": "pnpm --filter web exec tsx ../db/seed.ts"
+  }
+}
