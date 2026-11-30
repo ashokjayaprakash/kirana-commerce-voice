@@ -18,7 +18,7 @@ export async function GET() {
   // Explicit dispatch: joining with this token asks LiveKit to send the named agent into the room.
   at.roomConfig = new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] });
   return NextResponse.json({
-    url: e.LIVEKIT_PUBLIC_URL || "ws://localhost:7880",
+    url: e.LIVEKIT_PUBLIC_URL || (e.LIVEKIT_URL.includes("://livekit:") ? "ws://localhost:7880" : e.LIVEKIT_URL),
     token: await at.toJwt(),
     room,
   });
