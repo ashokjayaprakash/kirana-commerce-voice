@@ -117,7 +117,7 @@ if "Puriyala" not in str(d.get("reply", "")):
 '
 
 # 9. pages load
-for p in /counter /merchant /distributor/sri-balaji; do
+for p in /counter /owner /browse /distributor/sri-balaji; do
   get "$p"
   if [ "$HTTP_CODE" = "200" ]; then pass "9 GET $p"; else fail "9 GET $p" "HTTP $HTTP_CODE"; fi
 done

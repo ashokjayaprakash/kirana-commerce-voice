@@ -120,7 +120,7 @@ Each provider sits behind one small module:
 ## Repo layout
 
 ```
-web/      Next.js app: pages (/counter, /merchant, /distributor/[id]), API routes, lib/ (counter and restock logic)
+web/      Next.js app: pages (/counter, /owner, /browse, /distributor/[id]), API routes, lib/ (counter and restock logic)
 agent/    LiveKit voice worker (Sarvam STT, LLM and TTS; calls the web counter API)
 db/       schema.sql and seed.ts (Postgres 16)
 data/     shop.json (voice persona, UPI, colours), catalog.json (products), merchant-agent.json,
