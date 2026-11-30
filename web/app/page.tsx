@@ -14,11 +14,6 @@ export default function Home() {
       <a className="card" href="/counter">Counter: the shopper&apos;s bill</a>
       <a className="card" href="/owner">Owner: ask about stock, change stock and prices, restock</a>
       <a className="card" href="/browse">Browse: stock and today&apos;s bills as tables</a>
-      <p className="home-foot">
-        <span>Distributor consoles:</span>
-        <a href="/distributor/sri-balaji">Sri Balaji</a>
-        <a href="/distributor/chennai-wholesale">Chennai Wholesale</a>
-      </p>
     </div>
   );
 }

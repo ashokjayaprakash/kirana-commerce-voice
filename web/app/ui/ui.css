@@ -210,7 +210,6 @@ main:not(:has(.stage)) { width: 100%; max-width: 720px; margin: 0 auto; padding:
 /* ---------- Home ---------- */
 .home h1 { font-size: 32px; margin: 8px 0 4px; }
 .home .lead { color: var(--muted); margin: 0 0 12px; }
-.home-foot { margin-top: 28px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 899px) {
