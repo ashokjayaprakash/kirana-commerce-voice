@@ -1,34 +1,58 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import VoicePanel from "./voice-panel";
+import Console, { type Bubble } from "../ui/Console";
+import { AlertBar, DoneOverlay, Empty, Lines, type LineItem } from "../ui/parts";
+import { inr } from "../ui/prefs";
+import { useStrip } from "../ui/VoiceStrip";
+import { useTypedStage } from "../ui/useTypedStage";
+import { useVoice } from "../ui/useVoice";
 
 type Line = { sku: string; title: string; qty: number; unitPrice: number; lineTotal: number };
-type Msg = { id: number; role: string; text: string };
+type Low = { sku: string; title: string; stock: number; minStock: number };
 type State = {
   bill: { id: number; status: string; lines: Line[]; total: number };
   upi?: { url: string; qrDataUrl: string };
-  lowStock: { sku: string; title: string; stock: number; minStock: number }[];
+  lowStock: Low[];
 };
 
 const post = (url: string, body?: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
 
-export default function CounterClient() {
+export default function CounterClient({ storeName, upiVpa }: { storeName: string; upiVpa: string }) {
   const [st, setSt] = useState<State | null>(null);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
-  const [sarvamKey, setSarvamKey] = useState(true);
+  const [msgs, setMsgs] = useState<Bubble[]>([]);
+  const [paid, setPaid] = useState<number | null>(null); // total of the bill that was just paid
+  const [low, setLow] = useState<Low[]>([]);
   const since = useRef(0);
+  const checkout = useRef<{ id: number; total: number } | null>(null);
+  const paidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const voice = useVoice("counter");
+  const typed = useTypedStage();
+  const strip = useStrip(voice.state, typed.stage);
 
   const poll = useCallback(async () => {
     try {
       const r = await fetch(`/api/counter/state?since=${since.current}`, { cache: "no-store" });
       if (!r.ok) return;
-      const d = await r.json();
+      const d: State & { messages: Bubble[] } = await r.json();
       setSt(d);
       if (d.messages.length) {
         since.current = d.messages[d.messages.length - 1].id;
         setMsgs((m) => [...m, ...d.messages]);
+      }
+      // A bill that was at checkout and is replaced by a fresh one has been paid.
+      const b = d.bill;
+      if (b.status === "checkout") checkout.current = { id: b.id, total: b.total };
+      else if (checkout.current && b.id !== checkout.current.id) {
+        setPaid(checkout.current.total);
+        setLow(d.lowStock);
+        checkout.current = null;
+        if (paidTimer.current) clearTimeout(paidTimer.current);
+        paidTimer.current = setTimeout(() => setPaid(null), 7000);
+      } else if (b.status === "open") {
+        checkout.current = null;
+        if (b.lines.length) setLow([]);
       }
     } catch {}
   }, []);
@@ -36,83 +60,93 @@ export default function CounterClient() {
   useEffect(() => {
     poll();
     const t = setInterval(poll, 1000);
-    fetch("/api/health").then((r) => r.json()).then((h) => setSarvamKey(!!h.keys?.sarvam)).catch(() => {});
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      if (paidTimer.current) clearTimeout(paidTimer.current);
+    };
   }, [poll]);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    setText("");
-    await post("/api/counter/text", { text: t });
+  const send = async (text: string) => {
+    await typed.run(() => post("/api/counter/text", { text }));
     poll();
-  }
-  async function act(url: string) {
+  };
+  const act = async (url: string) => {
     await post(url);
-    if (url.endsWith("reset")) {
-      since.current = 0;
-      setMsgs([]);
-    }
     poll();
-  }
+  };
 
   const bill = st?.bill;
-  return (
-    <div className="counter">
-      <header className="ctop">
-        <a href="/">Murugan Stores</a>
-        <button className="ghost" onClick={() => act("/api/counter/reset")}>Reset data</button>
-      </header>
-      {!sarvamKey && <div className="banner">Voice key not set. Typing below works without any key.</div>}
-      <div className="cols">
-        <section className="panel bill">
-          <h2>Bill {bill ? `#${bill.id}` : ""}</h2>
-          {bill && bill.lines.length === 0 && <p className="muted">No items yet. Say or type an item.</p>}
-          {bill?.lines.map((l) => (
-            <div className="line" key={l.sku}>
-              <span className="t">{l.title}</span>
-              <span className="q">{l.qty} × {l.unitPrice}</span>
-              <b>₹{l.lineTotal}</b>
-            </div>
-          ))}
-          <div className="total"><span>Total</span><b>₹{bill?.total ?? 0}</b></div>
-          {bill?.status === "checkout" && st?.upi && (
-            <div className="qr">
-              <img src={st.upi.qrDataUrl} alt="UPI QR" width={220} height={220} />
-              <div className="muted">Scan to pay ₹{bill.total}</div>
-              <button onClick={() => act("/api/counter/pay")}>Customer paid</button>
-            </div>
-          )}
-          {bill?.status === "open" && bill.lines.length > 0 && (
-            <button onClick={() => act("/api/counter/checkout")}>Bill pannu</button>
-          )}
-        </section>
-        <div className="side">
-          {st && st.lowStock.length > 0 && (
-            <section className="panel alert">
-              <h3>Low stock</h3>
-              {st.lowStock.map((l) => (
-                <div key={l.sku}>{l.title}: {l.stock} left (min {l.minStock})</div>
-              ))}
-              <p className="muted">Say or type "seri" to order.</p>
-            </section>
-          )}
-          <VoicePanel />
-          <section className="panel chat">
-            <h3>Conversation</h3>
-            <div className="msgs">
-              {msgs.map((m) => (
-                <div key={m.id} className={`msg ${m.role}`}>{m.text}</div>
-              ))}
-            </div>
-            <form onSubmit={send} className="row">
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder='e.g. rendu kilo ponni rice' />
-              <button type="submit">Send</button>
-            </form>
-          </section>
+  const items: LineItem[] = (bill?.lines ?? []).map((l) => ({
+    key: l.sku,
+    name: l.title,
+    meta: `${l.qty} × ${inr(l.unitPrice)}`,
+    amount: inr(l.lineTotal),
+  }));
+  const n = items.length;
+  const total = bill?.total ?? 0;
+
+  const lowText = (l: Low) => `${l.title}: ${l.stock} left.`;
+  const lowBar = low.length > 0 && (
+    <AlertBar>
+      <b>Low stock</b> · {low.map(lowText).join(" ")} Say or type &quot;seri&quot; to order.
+    </AlertBar>
+  );
+
+  let overlay: React.ReactNode = null;
+  if (bill?.status === "checkout" && st?.upi) {
+    overlay = (
+      <div className="ov fresh" role="dialog" aria-label="Scan to pay">
+        <span className="ov-kicker">Scan to pay</span>
+        <b className="ov-bigtext">{inr(total)}</b>
+        <div className="qrbox">
+          <img src={st.upi.qrDataUrl} alt={`UPI QR for ${inr(total)}`} width={208} height={208} />
+        </div>
+        <span className="ov-sub">{upiVpa} · any UPI app</span>
+        <div className="actions" style={{ width: "100%", marginTop: "auto" }}>
+          <button type="button" className="primary" onClick={() => act("/api/counter/pay")}>Customer paid</button>
         </div>
       </div>
-    </div>
+    );
+  } else if (paid !== null) {
+    overlay = (
+      <DoneOverlay big={`${inr(paid)} received`} sub="Sale saved · stock updated" onClose={() => setPaid(null)}>
+        {low.length > 0 && (
+          <div className="alertbar fresh" style={{ width: "100%", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+            <b>Low stock: {low.map((l) => l.title).join(", ")}</b>
+            <span>{low.map((l) => `${l.stock} left (min ${l.minStock})`).join(" · ")}. Say &quot;seri&quot; to order.</span>
+          </div>
+        )}
+      </DoneOverlay>
+    );
+  }
+
+  return (
+    <Console
+      title={storeName}
+      badge="TA · EN"
+      strip={strip}
+      voiceOn={voice.on}
+      onMic={voice.toggle}
+      messages={msgs}
+      listTitle="Bill"
+      list={<Lines items={items} empty={<Empty title="Ask for anything" text="Items appear here as you say them." />} />}
+      actions={
+        bill?.status === "open" && n > 0 ? (
+          <div className="actions">
+            <button type="button" className="primary" onClick={() => act("/api/counter/checkout")}>Bill pannu</button>
+          </div>
+        ) : null
+      }
+      totalLabel={`Total · ${n} ${n === 1 ? "item" : "items"}`}
+      total={inr(total)}
+      alert={lowBar || undefined}
+      chips={low.map((l) => (
+        <span key={l.sku} className={`chip ${l.stock === 0 ? "bad" : "warn"}`}>{l.title} · {l.stock}</span>
+      ))}
+      overlay={overlay}
+      placeholder="e.g. rendu kilo ponni rice"
+      onSend={send}
+      idleCaption="Vanakkam! Enna venum?"
+    />
   );
 }

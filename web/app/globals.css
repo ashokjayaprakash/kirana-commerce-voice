@@ -1,12 +1,65 @@
-:root { --primary: #002e6e; --accent: #00baf2; --bg: #f5f7fb; --ink: #14213d; }
+/* Theme tokens. data-theme is set on <html> before paint (see layout.tsx). Components use only these variables. */
+:root, [data-theme="day"] {
+  color-scheme: light;
+  --bg: #f3f7fb; --surface: #ffffff; --ink: #0b1f3a; --muted: #44566e; --line: #c9d8e8; --soft: #e3edf7;
+  --brand: #0e1b3d; --on-brand: #f4f8fc; --primary: #0e1b3d;
+  --accent: #ffb627; --on-accent: #0e1b3d; --link: #0059a8; --focus: #0059a8;
+  --ok: #0b6b3f; --ok-bg: #e6f6ee; --warn: #8a4b00; --warn-bg: #fff1dc; --bad: #b3261e; --bad-bg: #fdecea;
+  --bar-bg: #ffffff; --bar-ink: #0b1f3a;
+  --dev: #1b2a4a; --dev-2: #0b1426; --dev-ink: #bfd6ea; --shadow: rgba(0, 30, 74, .18);
+  --scr-bg: #ffffff; --scr-ink: #0b1f3a; --scr-muted: #44566e; --scr-line: #b7cbe1;
+  --scr-row: #e3edf7; --scr-row-ink: #0b1f3a; --scr-out: #fdecea; --scr-out-ink: #b3261e;
+  --scr-pipe-off: #d3e0ee; --scr-pipe-done: #0b6b3f; --scr-pipe-ink: #44566e; --scr-pipe-on-ink: #0b1f3a;
+  --cap-bg: #e3edf7; --cap-ink: #0b1f3a; --cap-speak-ink: #0e1b3d;
+  --done-bg: #e6f6ee; --done-ink: #0b6b3f; --done-icon: #0b6b3f;
+  --alert-bg: #fff1dc; --alert-ink: #8a4b00;
+  --bubble-me: #dbe7f5; --bubble-me-ink: #0b1f3a; --bubble-bot: #0e1b3d; --bubble-bot-ink: #f4f8fc;
+  --mic-fg: #ffffff; --mic-idle: #6f8cae; --mic-listen: #0e1b3d; --mic-think: #0059a8; --mic-speak: #ffb627;
+}
+[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0a1330; --surface: #14234d; --ink: #f4f8fc; --muted: #bfd6ea; --line: #2d4478; --soft: #1b2e60;
+  --brand: #0e1b3d; --on-brand: #f4f8fc; --primary: #0e1b3d;
+  --accent: #ffb627; --on-accent: #0e1b3d; --link: #8fc8ff; --focus: #ffb627;
+  --ok: #5fe0a0; --ok-bg: #0e3a34; --warn: #ffc266; --warn-bg: #3a2e14; --bad: #ff9a90; --bad-bg: #3d1a22;
+  --bar-bg: #0e1b3d; --bar-ink: #f4f8fc;
+  --dev: #1b2a4a; --dev-2: #060d1f; --dev-ink: #bfd6ea; --shadow: rgba(0, 0, 0, .5);
+  --scr-bg: #0e1b3d; --scr-ink: #f4f8fc; --scr-muted: #bfd6ea; --scr-line: #5b8ccb;
+  --scr-row: #0b3c80; --scr-row-ink: #f4f8fc; --scr-out: #3d1a22; --scr-out-ink: #ff9a90;
+  --scr-pipe-off: rgba(255, 255, 255, .18); --scr-pipe-done: #5fe0a0; --scr-pipe-ink: #a9c3de; --scr-pipe-on-ink: #f4f8fc;
+  --cap-bg: #f4f8fc; --cap-ink: #0e1b3d; --cap-speak-ink: #0e1b3d;
+  --done-bg: #0e3a34; --done-ink: #f4f8fc; --done-icon: #5fe0a0;
+  --alert-bg: #3a2e14; --alert-ink: #ffc266;
+  --bubble-me: #2a4478; --bubble-me-ink: #f4f8fc; --bubble-bot: #0e1b3d; --bubble-bot-ink: #f4f8fc;
+  --mic-fg: #0e1b3d; --mic-idle: #6f86a8; --mic-listen: #f4f8fc; --mic-think: #8fc8ff; --mic-speak: #ffb627;
+}
+[data-theme="classic"] {
+  color-scheme: light;
+  --bg: #eaf2fb; --surface: #ffffff; --ink: #0a2247; --muted: #3d5578; --line: #bcd0e6; --soft: #dbe9f8;
+  --brand: #002e6e; --on-brand: #ffffff; --primary: #002e6e;
+  --accent: #00baf2; --on-accent: #002e6e; --link: #0059a8; --focus: #0059a8;
+  --ok: #0b6b3f; --ok-bg: #e2f5ec; --warn: #8a4b00; --warn-bg: #fff1dc; --bad: #b3261e; --bad-bg: #fdecea;
+  --bar-bg: #002e6e; --bar-ink: #ffffff;
+  --dev: #0a2f66; --dev-2: #00183a; --dev-ink: #cfe4ff; --shadow: rgba(0, 30, 74, .3);
+  --scr-bg: #002e6e; --scr-ink: #ffffff; --scr-muted: #cfe4ff; --scr-line: #4f86c9;
+  --scr-row: #0a4a9a; --scr-row-ink: #ffffff; --scr-out: #5a1d2a; --scr-out-ink: #ffb3ab;
+  --scr-pipe-off: rgba(255, 255, 255, .22); --scr-pipe-done: #7ce7b3; --scr-pipe-ink: #b7d3f5; --scr-pipe-on-ink: #ffffff;
+  --cap-bg: #ffffff; --cap-ink: #002e6e; --cap-speak-ink: #002e6e;
+  --done-bg: #0b5a3c; --done-ink: #ffffff; --done-icon: #7ce7b3;
+  --alert-bg: #fff1dc; --alert-ink: #8a4b00;
+  --bubble-me: #cfe3f8; --bubble-me-ink: #0a2247; --bubble-bot: #002e6e; --bubble-bot-ink: #ffffff;
+  --mic-fg: #ffffff; --mic-idle: #5b7fae; --mic-listen: #002e6e; --mic-think: #0059a8; --mic-speak: #00baf2;
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
-.top { background: var(--primary); padding: 12px 16px; }
-.top a { color: #fff; font-weight: 700; text-decoration: none; font-size: 1.1rem; }
+body { margin: 0; font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+a { color: var(--link); }
+h1, h2, h3 { font-family: var(--font-grotesk), var(--font-inter), system-ui, sans-serif; }
+h1 { color: var(--ink); margin-top: 8px; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
-h1 { color: var(--primary); margin-top: 8px; }
-.card { display: block; background: #fff; border-radius: 12px; padding: 16px; margin: 12px 0; border-left: 6px solid var(--accent);
-  color: var(--primary); font-weight: 600; text-decoration: none; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-.banner { background: #fff4d6; border: 1px solid #f0c36d; border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: .9rem; }
-button, .btn { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; cursor: pointer; }
-input { padding: 10px; border: 1px solid #c5cbd8; border-radius: 8px; font-size: 1rem; }
+.card { display: block; background: var(--surface); border-radius: 12px; padding: 16px; margin: 12px 0; border: 1px solid var(--line); border-left: 6px solid var(--accent);
+  color: var(--ink); font-weight: 600; text-decoration: none; }
+.banner { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: .9rem; }
+button, .btn { background: var(--brand); color: var(--on-brand); border: 0; border-radius: 8px; padding: 10px 16px; font-size: 1rem; font-family: inherit; cursor: pointer; }
+input { padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; font-family: inherit; background: var(--surface); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
