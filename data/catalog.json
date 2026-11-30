@@ -1,0 +1,658 @@
+{
+  "fillerWords": [
+    "irukka",
+    "irukkaa",
+    "irukku",
+    "kudunga",
+    "kudu",
+    "venum",
+    "venumaa",
+    "venam",
+    "oru",
+    "rendu",
+    "moonu",
+    "podunga",
+    "podu",
+    "eduthukalaam",
+    "edunga",
+    "sollunga",
+    "please",
+    "and",
+    "then",
+    "appuram",
+    "adhukkappuram",
+    "naan",
+    "kettadhu",
+    "konjam",
+    "inga",
+    "anna",
+    "akka",
+    "sir"
+  ],
+  "categories": [
+    "Staples",
+    "Oil",
+    "Tea",
+    "Dairy",
+    "Dal",
+    "Spices",
+    "Snacks",
+    "Personal Care"
+  ],
+  "products": [
+    {
+      "title": "Aashirvaad atta 5 kg",
+      "handle": "aashirvaad-atta-5-kg",
+      "description": "Aashirvaad whole wheat atta, 5 kg.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "கோதுமை மாவு",
+        "godhumai maavu",
+        "Aashirvaad",
+        "atta"
+      ],
+      "group": "atta",
+      "variants": [
+        {
+          "title": "5 kg",
+          "sku": "AASHIRVAAD_ATTA_5_KG",
+          "price": 285,
+          "stock": 0,
+          "avgDailySales": 2,
+          "salesShare": 0.7,
+          "reorderQty": 10,
+          "purchaseUnit": "pack",
+          "purchasePrices": [
+            250,
+            252,
+            250
+          ],
+          "lostSalesThisWeek": 5
+        }
+      ]
+    },
+    {
+      "title": "Pillsbury Chakki atta 5 kg",
+      "handle": "pillsbury-chakki-atta-5-kg",
+      "description": "Pillsbury Chakki fresh atta, 5 kg.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "கோதுமை மாவு",
+        "godhumai maavu",
+        "Pillsbury",
+        "atta"
+      ],
+      "group": "atta",
+      "variants": [
+        {
+          "title": "5 kg",
+          "sku": "PILLSBURY_CHAKKI_ATTA_5_KG",
+          "price": 265,
+          "stock": 20,
+          "avgDailySales": 1,
+          "salesShare": 0.3
+        }
+      ]
+    },
+    {
+      "title": "Gold Winner sunflower oil 1 L",
+      "handle": "gold-winner-sunflower-oil-1-l",
+      "description": "Gold Winner refined sunflower oil, 1 L pouch.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "சூரியகாந்தி எண்ணெய்",
+        "sooriyagandhi ennai",
+        "sunflower oil",
+        "oil",
+        "Gold Winner"
+      ],
+      "group": "sunflower-oil",
+      "variants": [
+        {
+          "title": "1 L",
+          "sku": "GOLD_WINNER_SUNFLOWER_OIL_1_L",
+          "price": 180,
+          "stock": 13,
+          "avgDailySales": 3,
+          "salesShare": 0.43,
+          "reorderQty": 30,
+          "purchaseUnit": "pouch",
+          "purchasePrices": [
+            168,
+            171,
+            174
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sundrop sunflower oil 1 L",
+      "handle": "sundrop-sunflower-oil-1-l",
+      "description": "Sundrop refined sunflower oil, 1 L pouch.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "sooriyagandhi ennai",
+        "sunflower oil",
+        "oil",
+        "Sundrop"
+      ],
+      "group": "sunflower-oil",
+      "variants": [
+        {
+          "title": "1 L",
+          "sku": "SUNDROP_SUNFLOWER_OIL_1_L",
+          "price": 195,
+          "stock": 40,
+          "avgDailySales": 2,
+          "salesShare": 0.29
+        }
+      ]
+    },
+    {
+      "title": "Freedom sunflower oil 1 L",
+      "handle": "freedom-sunflower-oil-1-l",
+      "description": "Freedom refined sunflower oil, 1 L pouch.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "sooriyagandhi ennai",
+        "sunflower oil",
+        "oil",
+        "Freedom"
+      ],
+      "group": "sunflower-oil",
+      "variants": [
+        {
+          "title": "1 L",
+          "sku": "FREEDOM_SUNFLOWER_OIL_1_L",
+          "price": 170,
+          "stock": 40,
+          "avgDailySales": 2,
+          "salesShare": 0.28
+        }
+      ]
+    },
+    {
+      "title": "Sugar",
+      "handle": "sugar",
+      "description": "Loose sugar, sold per kg.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "சர்க்கரை",
+        "சீனி",
+        "sakkarai",
+        "cheeni",
+        "sugar"
+      ],
+      "variants": [
+        {
+          "title": "per kg",
+          "sku": "SUGAR",
+          "price": 58,
+          "stock": 40,
+          "avgDailySales": 5,
+          "reorderQty": 2,
+          "purchaseUnit": "bag",
+          "purchaseUnitQty": 50,
+          "purchasePrices": [
+            2750,
+            2700,
+            2650
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chakra Gold tea 250 g",
+      "handle": "chakra-gold-tea-250-g",
+      "description": "Chakra Gold tea powder, 250 g.",
+      "category": "Tea",
+      "option": "Pack size",
+      "aliases": [
+        "டீ தூள்",
+        "tea thool",
+        "Chakra Gold",
+        "tea"
+      ],
+      "variants": [
+        {
+          "title": "250 g",
+          "sku": "CHAKRA_GOLD_TEA_250_G",
+          "price": 150,
+          "stock": 40,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Salt 1 kg",
+      "handle": "salt-1-kg",
+      "description": "Iodised salt, 1 kg.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "உப்பு",
+        "uppu",
+        "salt"
+      ],
+      "variants": [
+        {
+          "title": "1 kg",
+          "sku": "SALT_1_KG",
+          "price": 24,
+          "stock": 44,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Rava 500 g",
+      "handle": "rava-500-g",
+      "description": "Fine rava, 500 g.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "ரவை",
+        "ravai",
+        "rava",
+        "sooji"
+      ],
+      "variants": [
+        {
+          "title": "500 g",
+          "sku": "RAVA_500_G",
+          "price": 36,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Aavin milk 500 ml",
+      "handle": "aavin-milk-500-ml",
+      "description": "Aavin toned milk, 500 ml pouch.",
+      "category": "Dairy",
+      "option": "Pack size",
+      "aliases": [
+        "பால்",
+        "paal",
+        "milk",
+        "Aavin"
+      ],
+      "variants": [
+        {
+          "title": "500 ml",
+          "sku": "AAVIN_MILK_500_ML",
+          "price": 30,
+          "stock": 164,
+          "avgDailySales": 8
+        }
+      ]
+    },
+    {
+      "title": "Toor dal 1 kg",
+      "handle": "toor-dal-1-kg",
+      "description": "Toor dal, 1 kg.",
+      "category": "Dal",
+      "option": "Pack size",
+      "aliases": [
+        "துவரம் பருப்பு",
+        "thuvaram paruppu",
+        "toor dal",
+        "dal"
+      ],
+      "variants": [
+        {
+          "title": "1 kg",
+          "sku": "TOOR_DAL_1_KG",
+          "price": 165,
+          "stock": 44,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Urad dal 1 kg",
+      "handle": "urad-dal-1-kg",
+      "description": "Urad dal, 1 kg.",
+      "category": "Dal",
+      "option": "Pack size",
+      "aliases": [
+        "உளுத்தம் பருப்பு",
+        "ulutham paruppu",
+        "urad dal",
+        "dal"
+      ],
+      "variants": [
+        {
+          "title": "1 kg",
+          "sku": "URAD_DAL_1_KG",
+          "price": 140,
+          "stock": 44,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Ponni rice 5 kg",
+      "handle": "ponni-rice-5-kg",
+      "description": "Ponni raw rice, 5 kg.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "பொன்னி அரிசி",
+        "ponni arisi",
+        "rice",
+        "arisi"
+      ],
+      "variants": [
+        {
+          "title": "5 kg",
+          "sku": "PONNI_RICE_5_KG",
+          "price": 320,
+          "stock": 64,
+          "avgDailySales": 3
+        }
+      ]
+    },
+    {
+      "title": "Tamarind 250 g",
+      "handle": "tamarind-250-g",
+      "description": "Seedless tamarind, 250 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "புளி",
+        "puli",
+        "tamarind"
+      ],
+      "variants": [
+        {
+          "title": "250 g",
+          "sku": "TAMARIND_250_G",
+          "price": 55,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Sambar powder 200 g",
+      "handle": "sambar-powder-200-g",
+      "description": "Sambar powder, 200 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "சாம்பார் பொடி",
+        "sambar podi",
+        "sambar powder"
+      ],
+      "variants": [
+        {
+          "title": "200 g",
+          "sku": "SAMBAR_POWDER_200_G",
+          "price": 78,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Rasam powder 200 g",
+      "handle": "rasam-powder-200-g",
+      "description": "Rasam powder, 200 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "ரசம் பொடி",
+        "rasam podi",
+        "rasam powder"
+      ],
+      "variants": [
+        {
+          "title": "200 g",
+          "sku": "RASAM_POWDER_200_G",
+          "price": 72,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Chilli powder 200 g",
+      "handle": "chilli-powder-200-g",
+      "description": "Red chilli powder, 200 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "மிளகாய் தூள்",
+        "milagai thool",
+        "chilli powder"
+      ],
+      "variants": [
+        {
+          "title": "200 g",
+          "sku": "CHILLI_POWDER_200_G",
+          "price": 68,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Turmeric powder 100 g",
+      "handle": "turmeric-powder-100-g",
+      "description": "Turmeric powder, 100 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "மஞ்சள்",
+        "manjal",
+        "turmeric"
+      ],
+      "variants": [
+        {
+          "title": "100 g",
+          "sku": "TURMERIC_POWDER_100_G",
+          "price": 40,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Mustard 100 g",
+      "handle": "mustard-100-g",
+      "description": "Mustard seeds, 100 g.",
+      "category": "Spices",
+      "option": "Pack size",
+      "aliases": [
+        "கடுகு",
+        "kadugu",
+        "mustard"
+      ],
+      "variants": [
+        {
+          "title": "100 g",
+          "sku": "MUSTARD_100_G",
+          "price": 25,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Coconut oil 500 ml",
+      "handle": "coconut-oil-500-ml",
+      "description": "Coconut oil, 500 ml.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "தேங்காய் எண்ணெய்",
+        "thengai ennai",
+        "coconut oil"
+      ],
+      "variants": [
+        {
+          "title": "500 ml",
+          "sku": "COCONUT_OIL_500_ML",
+          "price": 150,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Groundnut oil 1 L",
+      "handle": "groundnut-oil-1-l",
+      "description": "Groundnut oil, 1 L.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "கடலை எண்ணெய்",
+        "kadalai ennai",
+        "groundnut oil"
+      ],
+      "variants": [
+        {
+          "title": "1 L",
+          "sku": "GROUNDNUT_OIL_1_L",
+          "price": 210,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Good Day biscuits",
+      "handle": "good-day-biscuits",
+      "description": "Britannia Good Day butter biscuits.",
+      "category": "Snacks",
+      "option": "Pack size",
+      "aliases": [
+        "குட் டே",
+        "good day",
+        "biscuit"
+      ],
+      "variants": [
+        {
+          "title": "100 g",
+          "sku": "GOOD_DAY_BISCUITS",
+          "price": 20,
+          "stock": 84,
+          "avgDailySales": 4
+        }
+      ]
+    },
+    {
+      "title": "Marie biscuits",
+      "handle": "marie-biscuits",
+      "description": "Marie Gold biscuits.",
+      "category": "Snacks",
+      "option": "Pack size",
+      "aliases": [
+        "மேரி பிஸ்கட்",
+        "marie",
+        "biscuit"
+      ],
+      "variants": [
+        {
+          "title": "250 g",
+          "sku": "MARIE_BISCUITS",
+          "price": 40,
+          "stock": 44,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Mysore Pak 250 g",
+      "handle": "mysore-pak-250-g",
+      "description": "Ghee Mysore Pak, 250 g.",
+      "category": "Snacks",
+      "option": "Pack size",
+      "aliases": [
+        "மைசூர் பாக்",
+        "mysore pak",
+        "sweet"
+      ],
+      "variants": [
+        {
+          "title": "250 g",
+          "sku": "MYSORE_PAK_250_G",
+          "price": 160,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Bath soap",
+      "handle": "bath-soap",
+      "description": "Bath soap bar.",
+      "category": "Personal Care",
+      "option": "Pack size",
+      "aliases": [
+        "சோப்பு",
+        "soap",
+        "bath soap"
+      ],
+      "variants": [
+        {
+          "title": "100 g",
+          "sku": "BATH_SOAP",
+          "price": 38,
+          "stock": 44,
+          "avgDailySales": 2
+        }
+      ]
+    },
+    {
+      "title": "Detergent powder 1 kg",
+      "handle": "detergent-powder-1-kg",
+      "description": "Detergent powder, 1 kg.",
+      "category": "Personal Care",
+      "option": "Pack size",
+      "aliases": [
+        "சலவை தூள்",
+        "detergent",
+        "washing powder"
+      ],
+      "variants": [
+        {
+          "title": "1 kg",
+          "sku": "DETERGENT_POWDER_1_KG",
+          "price": 110,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    },
+    {
+      "title": "Agarbatti",
+      "handle": "agarbatti",
+      "description": "Agarbatti incense sticks.",
+      "category": "Personal Care",
+      "option": "Pack size",
+      "aliases": [
+        "ஊதுபத்தி",
+        "oodhubathi",
+        "agarbatti"
+      ],
+      "variants": [
+        {
+          "title": "1 pack",
+          "sku": "AGARBATTI",
+          "price": 30,
+          "stock": 24,
+          "avgDailySales": 1
+        }
+      ]
+    }
+  ]
+}
