@@ -1,6 +1,6 @@
 # Kirana Commerce Voice
 
-A Tamil-English voice app for a Chennai kirana shop (Murugan Stores). On `/counter` the shopper speaks the items, the
+A Tamil-English voice app for a Chennai kirana shop (AJ Stores). On `/counter` the shopper speaks the items, the
 bill builds and is read back, "bill pannu" shows a UPI QR, and "paid" saves the sale and reduces stock. When an item
 runs low, the counter says so out loud. On `/owner` the owner checks stock and prices by voice, and one
 "approve pannu" reads all the changes back and saves them. A merchant agent restocks from two distributor agents over

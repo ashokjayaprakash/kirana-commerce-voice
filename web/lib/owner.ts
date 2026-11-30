@@ -267,8 +267,8 @@ export async function review() {
   if (!changes.length) return null;
   await putSetting("owner_phase", "confirm");
   const spend = await getSpend();
-  const list = changes.map((c) => `${c.title} ${c.label}`).join(", ");
-  const readBack = fill(R.review, { list, spend: inr(spend.draft) });
+  const count = `${changes.length} change${changes.length === 1 ? "" : "s"}`;
+  const readBack = fill(R.review, { count, spend: inr(spend.draft) });
   return { phase: "confirm" as const, readBack, changes, spend };
 }
 
@@ -401,9 +401,15 @@ export async function handleText(said: string, base: string): Promise<string> {
     }
   }
 
-  if (any(tokens, APPROVE)) {
+  if (any(tokens, APPROVE) || (tokens.includes("save") && tokens.includes("all"))) {
     const r = await review();
-    return r ? r.readBack : R.reviewEmpty;
+    if (!r) return R.reviewEmpty;
+    // "approve all" / "save all" is the yes: review and save in one step
+    if (tokens.includes("all")) {
+      const done = await approveAll(base);
+      return done.ok ? R.saved : fill(R.saveFailed, { error: done.error ?? "" });
+    }
+    return r.readBack;
   }
   if (any(tokens, RESTOCK)) {
     const c = await addRestock(base);
@@ -411,7 +417,7 @@ export async function handleText(said: string, base: string): Promise<string> {
   }
   if (any(tokens, LOW) || said.toLowerCase().includes(W.lowPhrases[0])) {
     const card = await saveCard(await lowCard());
-    return card.rows.length ? fill(R.low, { n: card.big.split(" ")[0], list: card.rows.map((r) => `${r.label} ${r.value}`).join(", ") }) : R.lowNone;
+    return card.rows.length ? fill(R.low, { n: card.big.split(" ")[0] }) : R.lowNone;
   }
   if (any(tokens, MISSED)) {
     const card = await saveCard(await missedCard());
@@ -456,5 +462,5 @@ export async function handleText(said: string, base: string): Promise<string> {
   }
   const [p] = await sql`select * from products where sku = ${m.sku}`;
   const card = await saveCard(itemCard(p, (await missedCounts()).get(p.sku) ?? 0));
-  return fill(R.item, { item: card.title, big: card.big, sub: card.sub });
+  return fill(R.item, { item: card.title, big: card.big, price: inr(Number(p.price)) });
 }

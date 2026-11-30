@@ -2,7 +2,7 @@
 
 Hackathon Round 2 build. Deadline **30 Nov 2026, 11:59 pm IST** (submit by evening). Started 30 Nov, 12:55 IST.
 
-A Tamil-English voice counter for a kirana shop (Murugan Stores, Chennai): the shopper speaks items, the bill builds
+A Tamil-English voice counter for a kirana shop (AJ Stores, Chennai): the shopper speaks items, the bill builds
 and is read back, "bill pannu" shows a UPI QR, "paid" saves the sale and reduces stock, low stock triggers a spoken
 alert, and a merchant agent restocks from two distributor agents over A2A with a spending limit.
 

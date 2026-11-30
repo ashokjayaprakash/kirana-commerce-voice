@@ -9,7 +9,7 @@ const MODES = [
   { href: "/browse", label: "Browse" },
 ];
 
-/** Top bar shared by every screen: store name, mode links, theme + view switchers, and a small menu. */
+/** Top bar shared by every screen: store name, mode links, view switcher, and a menu with the theme and reset. */
 export default function ShellBar({ storeName }: { storeName: string }) {
   const path = usePathname() ?? "/";
   const { theme, view, setTheme, setView } = usePrefs();
@@ -33,11 +33,6 @@ export default function ShellBar({ storeName }: { storeName: string }) {
         ))}
       </nav>
       <div className="shellbar-tools">
-        <div className="seg" role="group" aria-label="Theme">
-          {THEMES.map((t) => (
-            <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{t}</button>
-          ))}
-        </div>
         {showView && (
           <div className="seg" role="group" aria-label="Device view">
             {VIEWS.map((v) => (
@@ -45,16 +40,19 @@ export default function ShellBar({ storeName }: { storeName: string }) {
             ))}
           </div>
         )}
-        {showView && (
-          <div className="shellbar-menu">
-            <button type="button" className="seg-btn" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
-            {menu && (
-              <div className="shellbar-pop">
-                <button type="button" onClick={reset}>Reset data</button>
+        <div className="shellbar-menu">
+          <button type="button" className="seg-btn" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+          {menu && (
+            <div className="shellbar-pop">
+              <div className="seg" role="group" aria-label="Theme">
+                {THEMES.map((t) => (
+                  <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{t}</button>
+                ))}
               </div>
-            )}
-          </div>
-        )}
+              {showView && <button type="button" onClick={reset}>Reset data</button>}
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

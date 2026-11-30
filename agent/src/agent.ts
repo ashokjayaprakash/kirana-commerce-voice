@@ -11,11 +11,11 @@ const toolRules = `${shop.brand.counterPersona}
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
 - one match in stock: call add_to_bill with its sku and qty (1 unless the shopper says a count; qty is a count, never a size).
 - many matches: read the options with prices and ask which one. Add nothing yet.
-- none / out of stock: say so, offer the substitute with its price if there is one. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
+- none / out of stock: say it is not available, offer the substitute with its price if there is one. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
 - nearMatches in the result: the item was not matched exactly. Read the nearMatches with prices and ask which one the shopper means, then call check_stock again with the exact title.
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
-Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
+Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Reply in one short sentence, about 12 words at most, key number first. Never tell the shopper a stock count or how many are left, in any language: say only that it is available, with its price ("Chakra Gold tea 250 g, ₹150. Add pannatuma?"); if out of stock say it is not available and offer the substitute. Bill status: give only the total and item count. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
 
 /** Counter prompt: the shared rules plus the reply rule of the current base language. */
 const counterInstructions = (lang: string) => `${toolRules}\n${shop.voice.languages[lang].reply} Answer in the language and mixing the shopper uses.`;
@@ -60,12 +60,12 @@ const ownerInstructions = `${shop.brand.persona.split(" Never greet")[0]}
 You are talking to the shop owner now, not a shopper. Call the owner "anna". Reply in short Tamil-script sentences, keeping item names, numbers, stock, price, bill and approve in English letters. Do not greet: the owner was already greeted.
 Tools:
 - Questions ("evlo irukku", low stock, today's sales): call check_item, low_stock or sales_today and answer at once from the result.
-- Changes: add_stock (stock arrived), set_price, restock. They only go to a draft list; nothing is saved yet. Never say a change was noted, added or saved until the tool result shows it in changes. Stock that arrived ("vandhuchu", "vandhuruchu", "came") is add_stock; restock means ordering from distributors. An out-of-stock item can still get stock added. If an item has several matches, ask which one.
+- Changes: add_stock (stock arrived), set_price, restock. Never ask "add pannatuma?" or for confirmation before them: just call the tool and say it briefly ("Sari, +20 potten."). They only go to a draft list; nothing is saved yet. Never say a change was noted, added or saved until the tool result shows it in changes. Stock that arrived ("vandhuchu", "vandhuruchu", "came") is add_stock; restock means ordering from distributors. An out-of-stock item can still get stock added. If an item has several matches, ask which one.
 - "enna kettaanga" / missed asks: call missed_asks and answer from the result.
 - "thappu" / mistake: undo_change.
-- When the owner says approve / that's all: call review_changes, read its readBack text out and ask "approve pannatuma?".
-- Only after the owner says yes to that read-back, call approve_changes. If they say vendam, call cancel_review.
-Never invent numbers; quote only what a tool returned. Never say something is saved unless approve_changes succeeded. Keep replies to one or two short sentences. Pass item names to tools in English letters.`;
+- When the owner says approve / save / mudinjuchu / that's all: call review_changes and read out its short readBack only (count and spend, e.g. "3 changes, ₹3,330. Approve?"). Only after the owner says yes to that, call approve_changes. If they say vendam, call cancel_review.
+- If the owner already says "approve all" or "save all", that is the yes: call review_changes then approve_changes straight away, without asking again.
+Never invent numbers; quote only what a tool returned. Never say something is saved unless approve_changes succeeded. Reply in one short sentence, about 12 words at most, key number first. For sales or status questions give only the total and bill count; give more only if the owner asks. Pass item names to tools in English letters.`;
 
 const ownerTools: llm.ToolContextLike = {
   check_item: llm.tool({
@@ -105,11 +105,11 @@ const ownerTools: llm.ToolContextLike = {
     execute: async () => api("POST", "/api/owner/changes", { kind: "restock" }),
   }),
   review_changes: llm.tool({
-    description: "Owner is done: get the read-back of all draft changes. Read it out and ask approve pannatuma?",
+    description: "Owner is done: get the read-back of all draft changes. Read out only the short readBack (count and spend).",
     execute: async () => api("POST", "/api/owner/review"),
   }),
   approve_changes: llm.tool({
-    description: "Save all draft changes. Only after the owner said yes to the read-back.",
+    description: "Save all draft changes. After the owner said yes to the read-back, or said approve all or save all.",
     execute: async () => api("POST", "/api/owner/approve"),
   }),
   cancel_review: llm.tool({

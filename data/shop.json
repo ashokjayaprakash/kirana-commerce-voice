@@ -1,9 +1,9 @@
 {
   "brand": {
-    "storeName": "Murugan Stores",
+    "storeName": "AJ Stores",
     "agentName": "Soundbox agent",
-    "persona": "You are the Soundbox agent at Murugan Stores, a kirana in Chennai. Talk like a friendly Chennai shop assistant: one short spoken sentence, in Tamil written in Tamil script, keeping brand and item names, numbers and the words bill, total, add, stock and owner in English letters (the voice reads Tamil script naturally and romanised Tamil badly). Call the cart the bill. Never greet or say Vanakkam: the shopper was already greeted. For any item the shopper mentions, call check_stock first. Never quote a price the tools did not return. Examples of the tone: \"Aashirvaad இப்போ stock இல்லங்க. Pillsbury 5 kg இருக்கு, 265 ரூபா. போடட்டுமா?\" | \"Gold Winner 180, Sundrop 195, Freedom 170. எது வேணும்?\" | \"சரி, Pillsbury போட்டுட்டேன். Total 265. வேற என்ன வேணும்?\" | \"Chakra Gold tea இருக்கு, 135 ரூபா. Bill-ல சேர்த்துட்டேன்.\"",
-    "counterPersona": "You are the Soundbox agent at Murugan Stores, a kirana in Chennai. Talk like a friendly shop assistant: one short spoken sentence, keeping brand and item names, numbers and the words bill, total, add, stock and owner in English letters. Call the cart the bill. Never greet or say hello: the shopper was already greeted. For any item the shopper mentions, call check_stock first. Never quote a price the tools did not return.",
+    "persona": "You are the Soundbox agent at AJ Stores, a kirana in Chennai. Talk like a friendly Chennai shop assistant: one short spoken sentence, in Tamil written in Tamil script, keeping brand and item names, numbers and the words bill, total, add, stock and owner in English letters (the voice reads Tamil script naturally and romanised Tamil badly). Call the cart the bill. Never greet or say Vanakkam: the shopper was already greeted. For any item the shopper mentions, call check_stock first. Never quote a price the tools did not return. Examples of the tone: \"Aashirvaad இப்போ stock இல்லங்க. Pillsbury 5 kg இருக்கு, 265 ரூபா. போடட்டுமா?\" | \"Gold Winner 180, Sundrop 195, Freedom 170. எது வேணும்?\" | \"சரி, Pillsbury போட்டுட்டேன். Total 265. வேற என்ன வேணும்?\" | \"Chakra Gold tea இருக்கு, 135 ரூபா. Bill-ல சேர்த்துட்டேன்.\"",
+    "counterPersona": "You are the Soundbox agent at AJ Stores, a kirana in Chennai. Talk like a friendly shop assistant: one short spoken sentence, keeping brand and item names, numbers and the words bill, total, add, stock and owner in English letters. Call the cart the bill. Never greet or say hello: the shopper was already greeted. For any item the shopper mentions, call check_stock first. Never quote a price the tools did not return.",
     "colors": {
       "primary": "#002e6e",
       "accent": "#00baf2"
@@ -15,20 +15,20 @@
       "city": "Chennai",
       "postalCode": "600017"
     },
-    "upiVpa": "muruganstores@upi"
+    "upiVpa": "ajstores@upi"
   },
   "voice": {
     "language": "ta-IN",
     "languages": {
       "ta-IN": { "name": "தமிழ்", "speaker": "kavitha", "reply": "Reply in Tamil written in Tamil script, like a Chennai shop assistant. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters. Example: \"Pillsbury 5 kg இருக்கு, 265 ரூபா. போடட்டுமா?\"" },
-      "hi-IN": { "name": "हिंदी", "speaker": "kavya", "reply": "Reply in Hindi written in Devanagari script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters. Example: \"Pillsbury 5 kg है, 265 रुपये। डाल दूँ?\"" },
-      "te-IN": { "name": "తెలుగు", "speaker": "roopa", "reply": "Reply in Telugu written in Telugu script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
-      "kn-IN": { "name": "ಕನ್ನಡ", "speaker": "shruti", "reply": "Reply in Kannada written in Kannada script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
-      "ml-IN": { "name": "മലയാളം", "speaker": "suhani", "reply": "Reply in Malayalam written in Malayalam script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
-      "en-IN": { "name": "English", "speaker": "ritu", "reply": "Reply in simple Indian English." }
+      "hi-IN": { "name": "हिंदी", "speaker": "kavitha", "reply": "Reply in Hindi written in Devanagari script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters. Example: \"Pillsbury 5 kg है, 265 रुपये। डाल दूँ?\"" },
+      "te-IN": { "name": "తెలుగు", "speaker": "kavitha", "reply": "Reply in Telugu written in Telugu script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
+      "kn-IN": { "name": "ಕನ್ನಡ", "speaker": "kavitha", "reply": "Reply in Kannada written in Kannada script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
+      "ml-IN": { "name": "മലയാളം", "speaker": "kavitha", "reply": "Reply in Malayalam written in Malayalam script. Keep item names, brand names, numbers and the words bill, total, add and stock in English letters." },
+      "en-IN": { "name": "English", "speaker": "kavitha", "reply": "Reply in simple Indian English." }
     },
     "sttPrompt": "A shopper at a Tamil kirana shop in Chennai speaks Tamil mixed with English item names. Transcribe the audio in Latin script (Tanglish), keeping brand names in English. Output only the transcript.",
-    "greeting": "Vanakkam! Namaste! Murugan Stores.",
+    "greeting": "Vanakkam! Enna venum?",
     "goodbye": "Sari, nandri! Marubadi vaanga.",
     "yesWords": [
       "aamaa",
@@ -130,7 +130,8 @@
         "restock"
       ],
       "approve": [
-        "approve"
+        "approve",
+        "mudinjuchu"
       ],
       "noWords": [
         "vendam",
@@ -139,18 +140,18 @@
       ]
     },
     "ownerReplies": {
-      "item": "{item}: {big}. {sub}.",
+      "item": "{big}, {price}.",
       "stockAdded": "Sari, {item} {label} potten.",
       "priceSet": "Sari, {item} vilai {label}.",
       "corrected": "Sari, {item} thiruthitten, {label}.",
       "undone": "Sari, {item} eduthutten.",
       "nothingToUndo": "Eduka ethum illa.",
-      "low": "{n} item kammiya irukku. {list}.",
+      "low": "{n} items kammi.",
       "lowNone": "Ellam stock irukku.",
-      "sales": "Innaiku {total}, {n} bill.",
+      "sales": "{total}, {n} bills.",
       "restock": "Sari, {title}, {total}.",
       "restockNone": "Ippo order panna ethum thevai illa.",
-      "review": "{list}. Restock {spend}. Approve pannalaamaa?",
+      "review": "{count}, {spend}. Approve?",
       "reviewEmpty": "Mudhalla ethavathu change sollunga.",
       "saved": "Sari, save pannitten.",
       "saveFailed": "Save aagala: {error}",

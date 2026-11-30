@@ -18,11 +18,6 @@ async function loadProducts() {
           ${v.stock ?? 0}, ${Math.max(Math.ceil(avg * 3), 5)}, ${avg}, ${v.reorderQty ?? 10},
           ${sql.json(v.purchasePrices ?? [])}, ${sql.json(aliases)})
         on conflict (sku) do update set title = excluded.title, price = excluded.price`;
-      // last week's missed asks, spread over the last 7 days
-      for (let i = 0; i < (v.lostSalesThisWeek ?? 0); i++) {
-        const at = new Date(Date.now() - (2 + ((i * 23 + v.sku.length * 7) % 160)) * 3600_000);
-        await sql`insert into lost_sales (sku, text, qty, created_at) values (${v.sku}, ${p.title}, 1, ${at})`;
-      }
     }
   }
 }

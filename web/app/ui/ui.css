@@ -249,3 +249,5 @@ main:not(:has(.stage)) { width: 100%; max-width: 720px; margin: 0 auto; padding:
 }
 .sb-list { display: flex; flex-direction: column; gap: 6px; }
 .sb-list[hidden] { display: none; }
+.shellbar-pop .seg { margin-bottom: 4px; }
+.shellbar-pop .seg button { width: auto; flex: 1; text-align: center; }

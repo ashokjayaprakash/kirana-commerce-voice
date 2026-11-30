@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Console, { type Bubble } from "../ui/Console";
-import { AnswerCard, ConfirmOverlay, DoneOverlay, Empty, Lines, type Card, type LineItem } from "../ui/parts";
+import { AnswerCard, ConfirmOverlay, DoneOverlay, Empty, Lines, useHold, type Card, type LineItem } from "../ui/parts";
 import { inr } from "../ui/prefs";
 import { useStrip } from "../ui/VoiceStrip";
 import { useVoice } from "../ui/useVoice";
@@ -22,9 +22,10 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
   const [st, setSt] = useState<State | null>(null);
   const [msgs, setMsgs] = useState<Bubble[]>([]);
   const [low, setLow] = useState<Prod[]>([]);
-  const [dismissed, setDismissed] = useState(false); // the "Saved" overlay was closed
+  const saved = useHold<Change[]>(); // the "Saved" overlay, held at least 8 s whatever the server phase does
   const since = useRef(0);
   const lastPhase = useRef<string>("");
+  const seenSaved = useRef<string | null>(null); // ids of the last save shown (null until the first poll)
 
   const voice = useVoice("owner");
   const strip = useStrip(voice.state);
@@ -46,13 +47,16 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
         since.current = d.messages[d.messages.length - 1].id;
         setMsgs((m) => [...m, ...d.messages]);
       }
-      if (d.phase !== lastPhase.current) {
-        if (d.phase === "saved") void loadLow();
-        else setDismissed(false);
-        lastPhase.current = d.phase;
-      }
+      const sig = d.phase === "saved" ? d.changes.map((c) => c.id).join(",") : null;
+      if (seenSaved.current === null) seenSaved.current = sig ?? "";
+      else if (sig && sig !== seenSaved.current) {
+        seenSaved.current = sig;
+        saved.show(d.changes);
+        void loadLow();
+      } else if (d.phase === "edit" && d.changes.length > 0) saved.next(); // a new draft line started
+      lastPhase.current = d.phase;
     } catch {}
-  }, [loadLow]);
+  }, [loadLow, saved.show, saved.next]);
 
   useEffect(() => {
     poll();
@@ -67,8 +71,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
   };
 
   const phase = st?.phase ?? "edit";
-  const hidden = phase === "saved" && dismissed;
-  const shown = hidden ? [] : (st?.changes ?? []);
+  const shown = phase === "saved" ? [] : (st?.changes ?? []);
   const items: LineItem[] = shown.map((c) => ({ key: String(c.id), name: c.title, meta: c.detail, amount: c.label }));
   const n = items.length;
   const spend = st?.spend ?? { draft: 0, used: 0, limit: 1 };
@@ -90,10 +93,10 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
         onNo={() => act("/api/owner/cancel")}
       />
     );
-  } else if (phase === "saved" && !dismissed) {
-    const cs = st?.changes ?? [];
+  } else if (saved.held) {
+    const cs = saved.held;
     overlay = (
-      <DoneOverlay big="Saved" sub={`${cs.length} change${cs.length === 1 ? "" : "s"} applied`} onClose={() => setDismissed(true)}>
+      <DoneOverlay big="Saved" sub={`${cs.length} change${cs.length === 1 ? "" : "s"} applied`} onClose={saved.close}>
         <div className="ov-list" style={{ width: "100%" }}>
           {cs.map((c) => (
             <div className="ov-row" key={c.id}><span>{c.title}</span><b>{c.label}</b></div>
@@ -103,7 +106,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
     );
   }
 
-  const card = (phase === "edit" || hidden) && st?.card ? <AnswerCard card={st.card} /> : undefined;
+  const card = (phase === "edit" || phase === "saved") && !saved.held && st?.card ? <AnswerCard card={st.card} /> : undefined;
 
   return (
     <Console
@@ -111,7 +114,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
       badge="OWNER"
       strip={strip}
       voiceOn={voice.on}
-      onMic={voice.toggle}
+      onMic={() => { saved.next(); voice.toggle(); }}
       messages={msgs}
       speakers={{ user: "You say", agent: "Soundbox says" }}
       listTitle="Changes to approve"
@@ -131,7 +134,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
         ) : null
       }
       totalLabel={`${n} change${n === 1 ? "" : "s"} · to spend`}
-      total={inr(hidden ? 0 : spend.draft)}
+      total={inr(phase === "saved" ? 0 : spend.draft)}
       chips={low.map((p) => (
         <span key={p.sku} className={`chip ${p.stock <= 0 ? "bad" : "warn"}`}>{p.title} · {p.stock <= 0 ? "out" : p.stock}</span>
       ))}

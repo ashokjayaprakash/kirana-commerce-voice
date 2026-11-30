@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /* ---------- Lines: bill lines, owner changes ---------- */
 
@@ -133,6 +133,37 @@ export function DoneOverlay(p: { big: string; sub: string; children?: React.Reac
       {p.children}
     </div>
   );
+}
+
+/** Holds a "done" overlay (Saved, paid) for at least `minMs`: it ends on close, or on the next action once the minimum has passed. */
+export function useHold<T>(minMs = 8000) {
+  const [held, setHeld] = useState<T | null>(null);
+  const at = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const show = useCallback((v: T) => {
+    clear();
+    at.current = Date.now();
+    setHeld(v);
+  }, []);
+  /** Explicit close by the user: immediate. */
+  const close = useCallback(() => {
+    clear();
+    setHeld(null);
+  }, []);
+  /** The next action started: close now, or when the minimum time is up. */
+  const next = useCallback(() => {
+    if (!at.current || timer.current) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setHeld(null);
+    }, Math.max(0, at.current + minMs - Date.now()));
+  }, [minMs]);
+  useEffect(() => clear, []);
+  return { held, show, close, next };
 }
 
 /** Marigold alert strip (low stock). */

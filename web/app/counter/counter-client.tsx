@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Console, { type Bubble } from "../ui/Console";
-import { AlertBar, DoneOverlay, Empty, Lines, type LineItem } from "../ui/parts";
+import { AlertBar, DoneOverlay, Empty, Lines, useHold, type LineItem } from "../ui/parts";
 import { shop } from "../../lib/shop";
 import { inr } from "../ui/prefs";
 import { useStrip } from "../ui/VoiceStrip";
@@ -22,11 +22,10 @@ const post = (url: string, body?: unknown) =>
 export default function CounterClient({ storeName, upiVpa }: { storeName: string; upiVpa: string }) {
   const [st, setSt] = useState<State | null>(null);
   const [msgs, setMsgs] = useState<Bubble[]>([]);
-  const [paid, setPaid] = useState<number | null>(null); // total of the bill that was just paid
+  const paid = useHold<number>(); // total of the bill that was just paid, held at least 8 s
   const [low, setLow] = useState<Low[]>([]);
   const since = useRef(0);
   const seenPaid = useRef<number | null>(null); // latest paid bill id at page load, then the last one shown
-  const paidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const voice = useVoice("counter");
   const strip = useStrip(voice.state);
@@ -51,21 +50,19 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
         seenPaid.current = lp;
         void stopVoice.current(); // paid: the call ends, the mic goes back to "Tap the mic"
         setMsgs([]);
-        setPaid(d.lastPaid.total);
+        paid.show(d.lastPaid.total);
         setLow(d.lowStock);
-        if (paidTimer.current) clearTimeout(paidTimer.current);
-        paidTimer.current = setTimeout(() => setPaid(null), 7000);
-      } else if (d.bill.status === "open" && d.bill.lines.length) setLow([]);
+      } else if (d.bill.status === "open" && d.bill.lines.length) {
+        setLow([]);
+        paid.next(); // a new bill line started
+      }
     } catch {}
-  }, []);
+  }, [paid.show, paid.next]);
 
   useEffect(() => {
     poll();
     const t = setInterval(poll, 1000);
-    return () => {
-      clearInterval(t);
-      if (paidTimer.current) clearTimeout(paidTimer.current);
-    };
+    return () => clearInterval(t);
   }, [poll]);
 
   const act = async (url: string) => {
@@ -105,9 +102,9 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
         </div>
       </div>
     );
-  } else if (paid !== null) {
+  } else if (paid.held !== null) {
     overlay = (
-      <DoneOverlay big={`${inr(paid)} received`} sub="Sale saved · stock updated" onClose={() => setPaid(null)}>
+      <DoneOverlay big={`${inr(paid.held)} received`} sub="Sale saved · stock updated" onClose={paid.close}>
         {low.length > 0 && (
           <div className="alertbar fresh" style={{ width: "100%", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
             <b>Low stock: {low.map((l) => l.title).join(", ")}</b>
@@ -124,7 +121,7 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
       badge={voice.lang && voice.lang in shop.voice.languages ? `${shop.voice.languages[voice.lang as keyof typeof shop.voice.languages].name} · auto` : "TA · EN"}
       strip={strip}
       voiceOn={voice.on}
-      onMic={voice.toggle}
+      onMic={() => { paid.next(); voice.toggle(); }}
       messages={msgs}
       listTitle="Bill"
       list={<Lines items={items} empty={<Empty title="Ask for anything" text="Items appear here as you say them." />} />}
