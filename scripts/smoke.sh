@@ -376,6 +376,43 @@ if "Puriyala" not in str(d.get("reply", "")):
     err = "reply is " + repr(d.get("reply"))
 '
 
+# 28b. lookup: products mentioned in a whole sentence (Aashirvaad still out of stock here)
+if [ "$CAN_AGE" = 1 ]; then age_missed; fi
+LK_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+get "/api/counter/lookup?text=Aashirvaad%20aattu%20anju%20kilo%20irukkaa"
+check "28b lookup Aashirvaad out of stock with Pillsbury substitute" '
+m = d.get("mentioned", [])
+if len(m) != 1 or "aashirvaad" not in m[0]["title"].lower() or m[0]["available"] is not False or "pillsbury" not in m[0].get("substitute", {}).get("title", "").lower():
+    err = "response " + str(d)
+'
+LK_AFTER="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+if [ "$CAN_AGE" != 1 ]; then
+  skip "28c lookup logs the missed ask once" "needs local db to age missed asks"
+elif [ "$((${LK_AFTER:-0} - ${LK_BEFORE:-0}))" = "1" ]; then
+  pass "28c lookup logs the missed ask $LK_BEFORE -> $LK_AFTER"
+else
+  fail "28c lookup logs the missed ask" "$LK_BEFORE -> $LK_AFTER"
+fi
+if [ "$CAN_AGE" = 1 ]; then age_missed; fi
+LK_B2="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+get "/api/counter/lookup?text=Pillsbury%20atta%20irukkaa"
+check "28d lookup Pillsbury is available" '
+m = d.get("mentioned", [])
+if len(m) != 1 or "pillsbury" not in m[0]["title"].lower() or m[0]["available"] is not True:
+    err = "response " + str(d)
+'
+get "/api/counter/lookup?text=atta%20irukka"
+check "28e lookup atta gives candidates only" '
+if d.get("mentioned") or not d.get("candidates"):
+    err = "response " + str(d)
+'
+LK_B3="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+if [ "$LK_B2" = "$LK_B3" ]; then
+  pass "28f Pillsbury and generic lookups log nothing"
+else
+  fail "28f Pillsbury and generic lookups log nothing" "$LK_B2 -> $LK_B3"
+fi
+
 # 29. owner item card
 AASH_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG stock)"
 post /api/owner/text '{"text":"toor dal evlo irukku"}'

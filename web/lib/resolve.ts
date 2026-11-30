@@ -30,7 +30,7 @@ function jaroWinkler(a: string, b: string) {
   return j + p * 0.1 * (1 - j);
 }
 
-function tokenScore(q: string, words: string[]) {
+export function tokenScore(q: string, words: string[]) {
   let best = 0;
   for (const w of words) {
     if (q === w) return 1;

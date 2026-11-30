@@ -147,15 +147,34 @@ class CounterAgent extends voice.Agent {
     return voice.Agent.default.ttsNode(this, source.pipeThrough(tap), settings);
   }
 
-  override async onUserTurnCompleted(_ctx: llm.ChatContext, msg: llm.ChatMessage) {
+  override async onUserTurnCompleted(ctx: llm.ChatContext, msg: llm.ChatMessage) {
     const said = (msg.textContent ?? "").trim();
     if (!said) throw new voice.StopResponse();
     postReply("user", said, this.replyPath);
+    const note = await this.catalogFacts(said);
+    if (note) ctx.addMessage({ role: "system", content: note });
+  }
+
+  /** Counter only: catalog facts for the products named in this sentence, so the model cannot invent items or prices. */
+  protected async catalogFacts(said: string): Promise<string | null> {
+    const res = await api("GET", `/api/counter/lookup?text=${encodeURIComponent(said)}`, undefined, 800);
+    const fact = (f: { title: string; price: number }) => `${f.title} ₹${f.price}`;
+    const lines: string[] = (res?.mentioned ?? []).map((m: any) =>
+      m.available
+        ? `${fact(m)}: available.`
+        : `${m.title}: not available.${m.substitute ? ` Substitute: ${fact(m.substitute)}, available.` : ""}`,
+    );
+    if (!lines.length && res?.candidates?.length) lines.push(`Candidates (ask which one): ${res.candidates.map(fact).join("; ")}.`);
+    return lines.length ? `Catalog facts for this turn (use only these; never mention other products or prices): ${lines.join(" ")}` : null;
   }
 }
 
 class OwnerAgent extends CounterAgent {
   protected override replyPath = "/api/owner/reply";
+
+  protected override async catalogFacts() {
+    return null;
+  }
 
   constructor() {
     super({ instructions: ownerInstructions, tools: ownerTools });
@@ -187,6 +206,8 @@ export default defineAgent({
       llm: m.llm,
       tts: m.tts,
       turnHandling: {
+        // onUserTurnCompleted adds catalog facts to the chat context, so the LLM must not start before it
+        preemptiveGeneration: { enabled: false },
         turnDetection: "stt",
         endpointing: { minDelay: shop.voice.turn.endpointingMs },
         interruption: { minDuration: shop.voice.turn.interruptMinMs, minWords: shop.voice.turn.interruptMinWords },
@@ -196,7 +217,6 @@ export default defineAgent({
     const agent = owner ? new OwnerAgent() : new CounterAgent();
     await session.start({ agent, room: ctx.room });
     if (!owner) followShopperLanguage(session, agent, m.tts, ctx.room.localParticipant);
-    session.say(greeting);
-    postReply("agent", greeting, owner ? "/api/owner/reply" : "/api/counter/reply");
+    session.say(greeting); // ttsNode posts it to the page once
   },
 });
