@@ -73,4 +73,19 @@ create table if not exists tool_log (
   created_at timestamptz not null default now()
 );
 alter table purchase_orders add column if not exists created_at timestamptz not null default now();
+create table if not exists owner_changes (
+  id serial primary key,
+  kind text not null,
+  sku text,
+  title text not null,
+  qty integer,
+  price_before numeric,
+  price_after numeric,
+  stock_before integer,
+  amount numeric not null default 0,
+  run_id integer,
+  status text not null default 'draft',
+  note text,
+  created_at timestamptz not null default now()
+);
 `;
