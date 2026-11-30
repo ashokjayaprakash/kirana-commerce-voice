@@ -1,3 +1,4 @@
+import { lostSale } from "./bill";
 import { sql } from "./db";
 import { itemTokens, tokenize } from "./words";
 
@@ -30,4 +31,15 @@ export async function missedReport(days = 7) {
     stocked: stocked.map((r: any) => ({ sku: r.sku, title: r.title, n: r.n, last: r.last, out: Number(r.stock) <= 0 })),
     notStocked,
   };
+}
+
+/** Log a missed ask once: skip when the same sku (or, for no sku, the same normalised text) was logged in the last 3 minutes. */
+export async function logMissed(text: string, sku: string | null, qty: number) {
+  const recent = sku
+    ? await sql`select 1 from lost_sales where sku = ${sku} and created_at > now() - interval '3 minutes' limit 1`
+    : (await sql`select text from lost_sales where sku is null and created_at > now() - interval '3 minutes'`).filter(
+        (r: any) => normText(r.text) === normText(text),
+      );
+  if (recent.length) return;
+  await lostSale(text, sku, qty);
 }

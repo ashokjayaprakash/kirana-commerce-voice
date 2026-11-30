@@ -11,7 +11,8 @@ const toolRules = `${shop.brand.counterPersona}
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
 - one match in stock: call add_to_bill with its sku and qty (1 unless the shopper says a count; qty is a count, never a size).
 - many matches: read the options with prices and ask which one. Add nothing yet.
-- none / out of stock: say so, offer the substitute with its price if there is one. Call log_lost_sale only for an out-of-stock item; when the result says notStocked, just say the shop does not carry it (check_stock already logged it).
+- none / out of stock: say so, offer the substitute with its price if there is one. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
+- nearMatches in the result: the item was not matched exactly. Read the nearMatches with prices and ask which one the shopper means, then call check_stock again with the exact title.
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
 Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
@@ -42,11 +43,6 @@ const tools: llm.ToolContextLike = {
   show_bill_qr: llm.tool({
     description: "The shopper asked for the bill: show the UPI QR on the counter. The customer pays on the page.",
     execute: async () => api("POST", "/api/counter/checkout"),
-  }),
-  log_lost_sale: llm.tool({
-    description: "Record a sale lost because the item was out of stock or not carried.",
-    parameters: z.object({ text: z.string(), sku: z.string().optional(), qty: z.number().int().min(1).default(1) }),
-    execute: async (args) => api("POST", "/api/counter/lost-sale", args),
   }),
   start_restock: llm.tool({
     description: "Owner asked to restock: start a restock run with the distributors.",

@@ -208,6 +208,11 @@ d = json.load(open(sys.argv[1]))
 print(next((p[sys.argv[3]] for p in d.get('products', []) if p['sku'] == sys.argv[2]), ''))" "$TMP" "$1" "$2" 2>/dev/null
 }
 
+ns_total() {
+  get /api/browse
+  python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP"
+}
+
 # 20. fresh start: reset counter (also reseeds stock) and owner
 post /api/counter/reset "{}"
 post /api/owner/reset "{}"
@@ -250,7 +255,13 @@ else
   fail "24b out-of-stock ask adds 1 to missed" "$MISS_BEFORE -> $MISS_AFTER"
 fi
 
+# age_missed -> backdate logged missed asks past the 3-minute one-count-per-ask window
+age_missed() {
+  docker compose exec -T postgres psql -q -U kirana -d kirana -c "update lost_sales set created_at = created_at - interval '10 minutes'" >/dev/null 2>&1
+}
+
 # 24c. spoken spelling counts under Aashirvaad; a bare "aame" logs nothing
+age_missed
 get /api/browse
 NS_BEFORE="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
 SP_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
@@ -269,6 +280,34 @@ if [ "$NS_AFTER2" = "$NS_AFTER" ]; then
   pass "24d aame logs no missed row"
 else
   fail "24d aame logs no missed row" "$NS_AFTER -> $NS_AFTER2"
+fi
+
+# 24e. voice check_stock logs an out-of-stock ask once (a repeat within 3 minutes adds nothing)
+age_missed
+NS_E0="$(ns_total)"
+V_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+get "/api/counter/stock?q=aashirvaad%20atta"
+V_AFTER1="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+get "/api/counter/stock?q=aashirvaad%20atta"
+V_AFTER2="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+if [ "$((${V_AFTER1:-0} - ${V_BEFORE:-0}))" = "1" ] && [ "$V_AFTER2" = "$V_AFTER1" ]; then
+  pass "24e check_stock logs out-of-stock once $V_BEFORE -> $V_AFTER1 -> $V_AFTER2"
+else
+  fail "24e check_stock logs out-of-stock once" "$V_BEFORE -> $V_AFTER1 -> $V_AFTER2"
+fi
+
+# 24f. a partly matching phrase is never logged as not stocked; it resolves or returns nearMatches with Chakra Gold
+get "/api/counter/stock?q=TKG%20teen%20teen%20packet%20Chakra%20Gold%20tea"
+check "24f TKG phrase resolves or returns nearMatches with Chakra Gold" '
+ms = d.get("matches", []) + d.get("nearMatches", [])
+if d.get("notStocked") or not any("chakra gold" in m["title"].lower() for m in ms):
+    err = "response " + str(d)
+'
+NS_F="$(ns_total)"
+if [ "$NS_E0" = "$NS_F" ]; then
+  pass "24g TKG phrase leaves notStocked unchanged $NS_E0 -> $NS_F"
+else
+  fail "24g TKG phrase leaves notStocked unchanged" "$NS_E0 -> $NS_F"
 fi
 
 # 24. out of stock -> substitute, "seri" adds it

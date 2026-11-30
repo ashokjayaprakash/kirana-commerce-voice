@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { itemTokens, normalise, parseQty, tokenize } from "./words";
+import { itemTokens, nameTokens, normalise, parseQty, tokenize } from "./words";
 
 export type Match = { sku: string; title: string; price: number; stock: number; unit: string | null };
 export type Resolution = {
@@ -81,4 +81,20 @@ export async function resolveItem(text: string, opts: { anyStock?: boolean } = {
     substitute: subs[0] ? toMatch(subs[0]) : undefined,
     qty,
   };
+}
+
+/** Catalog products sharing a 4+ letter name token with the text (same per-token score as resolveItem): top 3, best first. */
+export async function nearMatches(text: string): Promise<Match[]> {
+  const q = nameTokens(text);
+  if (!q.length) return [];
+  const rows = await sql`select sku, title, price::float as price, stock, unit, aliases from products`;
+  return rows
+    .map((r) => {
+      const words = [r.title, ...(r.aliases as string[])].flatMap((s) => tokenize(s)).map(normalise);
+      return { r, hits: q.filter((t) => tokenScore(t, words) >= 0.9).length };
+    })
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits || b.r.stock - a.r.stock)
+    .slice(0, MAX_OPTIONS)
+    .map((x) => ({ sku: x.r.sku, title: x.r.title, price: x.r.price, stock: x.r.stock, unit: x.r.unit }));
 }

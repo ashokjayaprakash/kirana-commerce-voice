@@ -1,5 +1,6 @@
-import { getBill, startCheckout, payBill, addLine, setLine, lostSale } from "@/lib/bill";
-import { resolveItem, type Match } from "@/lib/resolve";
+import { getBill, startCheckout, payBill, addLine, setLine } from "@/lib/bill";
+import { logMissed } from "@/lib/missed";
+import { nearMatches, resolveItem, type Match } from "@/lib/resolve";
 import { upiFor } from "@/lib/upi";
 import { shop } from "@/lib/shop";
 import { fill, hasBillWord, hasItemWord, isFiller, isPayWord, isRemove, isYes, itemTokens, tokenize } from "@/lib/words";
@@ -101,7 +102,7 @@ async function handle(said: string, origin: string): Promise<{ reply: string; lo
       return { reply: `${list}. எது வேணும்?` };
     }
     if (r.outOfStock) {
-      await lostSale(said, r.outOfStock.sku, r.qty);
+      await logMissed(said, r.outOfStock.sku, r.qty);
       if (r.substitute) {
         const s = r.substitute;
         await setPending({ type: "add", options: [{ sku: s.sku, title: s.title, qty: r.qty }] });
@@ -110,7 +111,12 @@ async function handle(said: string, origin: string): Promise<{ reply: string; lo
       return { reply: `${r.outOfStock.title} இப்போ stock இல்லங்க.` };
     }
     if (r.resolution === "none" && hasItemWord(said)) {
-      await lostSale(said, null, r.qty);
+      const near = await nearMatches(said);
+      if (near.length) {
+        await setPending({ type: "add", options: near.map((m) => ({ sku: m.sku, title: m.title, qty: r.qty })) });
+        return { reply: `${near.map((m) => `${m.title} ${Math.round(m.price)}`).join(", ")}. எது வேணும்?` };
+      }
+      await logMissed(said, null, r.qty);
       return { reply: fill(R.notStocked, { item: itemTokens(tokens).join(" ") }) };
     }
   }
