@@ -59,19 +59,11 @@ const ownerInstructions = `${shop.brand.persona.split(" Never greet")[0]}
 You are talking to the shop owner now, not a shopper. Call the owner "anna". Reply in short Tamil-script sentences, keeping item names, numbers, stock, price, bill and approve in English letters. Do not greet: the owner was already greeted.
 Tools:
 - Questions ("evlo irukku", low stock, today's sales): call check_item, low_stock or sales_today and answer at once from the result.
-- Changes: add_stock (stock arrived), set_price, restock. They only go to a draft list; nothing is saved yet. Say what you noted. If an item has several matches, ask which one.
+- Changes: add_stock (stock arrived), set_price, restock. They only go to a draft list; nothing is saved yet. Never say a change was noted, added or saved until the tool result shows it in changes. Stock that arrived ("vandhuchu", "vandhuruchu", "came") is add_stock; restock means ordering from distributors. An out-of-stock item can still get stock added. If an item has several matches, ask which one.
 - "thappu" / mistake: undo_change.
 - When the owner says approve / that's all: call review_changes, read its readBack text out and ask "approve pannatuma?".
 - Only after the owner says yes to that read-back, call approve_changes. If they say vendam, call cancel_review.
 Never invent numbers; quote only what a tool returned. Never say something is saved unless approve_changes succeeded. Keep replies to one or two short sentences. Pass item names to tools in English letters.`;
-
-const resolveSku = async (item: string): Promise<{ sku?: string; [k: string]: unknown }> => {
-  const r = await api("GET", `/api/counter/stock?q=${encodeURIComponent(item)}`);
-  if (r.error) return { error: r.error };
-  const matches: any[] = r.matches ?? [];
-  if (matches.length === 1) return { sku: matches[0].sku as string };
-  return { ask: matches.length ? "Several matches: ask the owner which one." : "No item found.", matches };
-};
 
 const ownerTools: llm.ToolContextLike = {
   check_item: llm.tool({
@@ -88,22 +80,14 @@ const ownerTools: llm.ToolContextLike = {
     execute: async () => api("GET", "/api/owner/sales"),
   }),
   add_stock: llm.tool({
-    description: "Stock arrived: add qty to an item (draft only, saved on approve). Give sku, or item name.",
-    parameters: z.object({ sku: z.string().optional(), item: z.string().optional(), qty: z.number().min(0.01) }),
-    execute: async ({ sku, item, qty }) => {
-      const r = sku ? { sku } : await resolveSku(item ?? "");
-      if (!r.sku) return r;
-      return api("POST", "/api/owner/changes", { kind: "stock", sku: r.sku, qty });
-    },
+    description: "Stock arrived: add qty to an item by its name (draft only, saved on approve). Works for out-of-stock items too.",
+    parameters: z.object({ item: z.string(), qty: z.number().min(0.01) }),
+    execute: async ({ item, qty }) => api("POST", "/api/owner/changes", { kind: "stock", item, qty }),
   }),
   set_price: llm.tool({
-    description: "Change an item's price (draft only, saved on approve). Give sku, or item name.",
-    parameters: z.object({ sku: z.string().optional(), item: z.string().optional(), price: z.number().min(0) }),
-    execute: async ({ sku, item, price }) => {
-      const r = sku ? { sku } : await resolveSku(item ?? "");
-      if (!r.sku) return r;
-      return api("POST", "/api/owner/changes", { kind: "price", sku: r.sku, price });
-    },
+    description: "Change an item's price by its name (draft only, saved on approve).",
+    parameters: z.object({ item: z.string(), price: z.number().min(0) }),
+    execute: async ({ item, price }) => api("POST", "/api/owner/changes", { kind: "price", item, price }),
   }),
   undo_change: llm.tool({
     description: "Remove a draft line by id, or the last one.",
