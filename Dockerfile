@@ -1,4 +1,4 @@
-# Build context is the repo root (data/ is needed at runtime).
+# LiveKit Cloud / compose voice agent. Build context is the repo root (data/ is needed at runtime).
 FROM node:24-slim
 RUN corepack enable
 WORKDIR /app
