@@ -109,7 +109,7 @@ export default function OwnerClient({ storeName }: { storeName: string }) {
     );
   }
 
-  const card = phase === "edit" && st?.card ? <AnswerCard card={st.card} /> : undefined;
+  const card = (phase === "edit" || hidden) && st?.card ? <AnswerCard card={st.card} /> : undefined;
 
   return (
     <Console

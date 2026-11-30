@@ -71,7 +71,7 @@ export default function BrowseClient() {
                   return (
                     <tr key={p.sku}>
                       <td>{p.title}</td>
-                      <td className="n">{p.stock}{p.unit ? ` ${p.unit}` : ""}</td>
+                      <td className="n">{p.stock}</td>
                       <td className="n">{inr(p.price)}</td>
                       <td className="n">{p.avgDaily > 0 ? p.avgDaily : "-"}</td>
                       <td>
