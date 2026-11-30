@@ -66,6 +66,82 @@
       "endpointingMs": 600,
       "interruptMinMs": 800,
       "interruptMinWords": 2
+    },
+    "ownerGreeting": "Vanakkam anna. Enna paakkanum?",
+    "ownerWords": {
+      "ask": [
+        "evlo",
+        "evvalavu",
+        "irukku",
+        "irukka",
+        "stock"
+      ],
+      "stockIn": [
+        "vandhuchu",
+        "vanthuchu",
+        "vandhadhu",
+        "add"
+      ],
+      "price": [
+        "vilai",
+        "price",
+        "rate"
+      ],
+      "rupees": [
+        "rupees",
+        "rupee",
+        "rubai",
+        "rs",
+        "ரூபா"
+      ],
+      "fix": [
+        "thappu",
+        "thappa"
+      ],
+      "low": [
+        "kammi",
+        "kammiya"
+      ],
+      "lowPhrases": [
+        "low stock"
+      ],
+      "sales": [
+        "sales",
+        "vyabaram",
+        "vyaparam"
+      ],
+      "restock": [
+        "restock"
+      ],
+      "approve": [
+        "approve"
+      ],
+      "noWords": [
+        "vendam",
+        "venaam",
+        "cancel"
+      ]
+    },
+    "ownerReplies": {
+      "item": "{item}: {big}. {sub}.",
+      "stockAdded": "Sari, {item} {label} potten.",
+      "priceSet": "Sari, {item} vilai {label}.",
+      "corrected": "Sari, {item} thiruthitten, {label}.",
+      "undone": "Sari, {item} eduthutten.",
+      "nothingToUndo": "Eduka ethum illa.",
+      "low": "{n} item kammiya irukku. {list}.",
+      "lowNone": "Ellam stock irukku.",
+      "sales": "Innaiku {total}, {n} bill.",
+      "restock": "Sari, {title}, {total}.",
+      "restockNone": "Ippo order panna ethum thevai illa.",
+      "review": "{list}. Restock {spend}. Approve pannalaamaa?",
+      "reviewEmpty": "Mudhalla ethavathu change sollunga.",
+      "saved": "Sari, save pannitten.",
+      "saveFailed": "Save aagala: {error}",
+      "cancelled": "Sari, thirumba maathalaam.",
+      "noItem": "Entha item-nu puriyala, thirumbi sollunga",
+      "priceCheck": "{item} ippo {current}. {asked} sariya? Pack vilai sollunga.",
+      "unknown": "Puriyala, thirumbi sollunga"
     }
   },
   "restock": {

@@ -40,6 +40,8 @@ async function loadSettings() {
 export async function seed() {
   await applySchema();
   await sql`truncate bills, bill_lines, lost_sales, restock_runs, purchase_orders, messages, tool_log restart identity`;
+  await sql`truncate owner_changes restart identity`;
+  await sql`delete from settings where key in ('owner_card', 'owner_phase', 'owner_saved', 'counter_lowstock', 'counter_pending')`;
   await sql`truncate products`;
   await loadProducts();
   await loadSettings();
