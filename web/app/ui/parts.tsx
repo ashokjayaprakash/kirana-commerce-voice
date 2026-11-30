@@ -135,33 +135,33 @@ export function DoneOverlay(p: { big: string; sub: string; children?: React.Reac
   );
 }
 
-/** Holds a "done" overlay (Saved, paid) for at least `minMs`: it ends on close, or on the next action once the minimum has passed. */
-export function useHold<T>(minMs = 8000) {
+/** Holds a "done" overlay (Saved, paid) for `minMs`, then it closes by itself. Close or the next action ends it at once. */
+export function useHold<T>(minMs = 1500) {
   const [held, setHeld] = useState<T | null>(null);
-  const at = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
+  /** Shows the overlay and auto-closes it after `minMs`; a new show replaces the earlier timer. */
   const show = useCallback((v: T) => {
     clear();
-    at.current = Date.now();
     setHeld(v);
-  }, []);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setHeld(null);
+    }, minMs);
+  }, [minMs]);
   /** Explicit close by the user: immediate. */
   const close = useCallback(() => {
     clear();
     setHeld(null);
   }, []);
-  /** The next action started: close now, or when the minimum time is up. */
+  /** The next action started: close now. */
   const next = useCallback(() => {
-    if (!at.current || timer.current) return;
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      setHeld(null);
-    }, Math.max(0, at.current + minMs - Date.now()));
-  }, [minMs]);
+    clear();
+    setHeld(null);
+  }, []);
   useEffect(() => clear, []);
   return { held, show, close, next };
 }
