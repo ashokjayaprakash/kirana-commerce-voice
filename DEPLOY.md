@@ -32,20 +32,22 @@ vercel deploy --prod
 ```
 Note the production URL (call it `$WEB_URL`, e.g. https://kirana-commerce-voice.vercel.app).
 
-## 2. LiveKit Cloud agent
+## 2. LiveKit Cloud agent (done on 30 Nov: agent CA_jPVw7g8R5Pwv, region ap-south)
+`lk cloud auth` needs an interactive terminal; the project can instead be registered from `.env` without printing it:
 ```
-lk cloud auth                      # user, browser login; pick the project
-lk agent create --region <region> \
-  --secrets-file .env \
-  --secrets WEB_URL=$WEB_URL \
-  .                                # working dir = repo root (livekit.toml + Dockerfile)
+( set -a; . ./.env; set +a; lk project add kirana-commerce-voice --url "$LIVEKIT_URL" \
+  --api-key "$LIVEKIT_API_KEY" --api-secret "$LIVEKIT_API_SECRET" --default )
 ```
-- `--secrets-file .env` carries SARVAM_API_KEY and AGENT_KEY; add `--ignore-empty-secrets` if other keys are blank.
-  LIVEKIT_* are injected by LiveKit Cloud (the same names in the file are fine). To be strict, use a file with only
-  SARVAM_API_KEY and AGENT_KEY instead of `.env`.
-- `--secrets WEB_URL=...` wins over the file, so no WEB_URL is needed in `.env`.
-- `lk agent create` writes the real `id` and `subdomain` into `livekit.toml`; commit that.
-- Later code changes: `lk agent deploy .`. Secret change: `lk agent update --secrets WEB_URL=... .`
+Secrets stored on the agent: SARVAM_API_KEY, AGENT_KEY, WEB_URL (set once at create; LIVEKIT_* are injected).
+`livekit.toml` holds the project subdomain and agent id.
+
+Deploy code changes with `scripts/deploy-agent.sh`. The lk CLI builds from one folder whose package.json lists
+`@livekit/agents` (the repo root does not), and `--image` is Enterprise only, so the script bundles `agent/` +
+`data/shop.json` into a temp folder with its own Dockerfile and runs `lk agent deploy` on it.
+Secret change: `lk agent update-secrets --id CA_jPVw7g8R5Pwv --secrets WEB_URL=...`.
+
+The local compose `agent` registers under the same name in the same project: stop it (`docker compose stop agent`)
+while the live site is being used, or it takes the live sessions and writes to the local database.
 
 ## 3. Check
 ```

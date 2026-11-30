@@ -1,8 +1,10 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-// data/ sits next to agent/ both in the repo and in the Docker image (/app/data, /app/agent).
+// Repo and compose image: data/ sits next to agent/. LiveKit Cloud bundle (scripts/deploy-agent.sh): agent/data/.
+const repoShop = new URL("../../data/shop.json", import.meta.url);
+const bundleShop = new URL("../data/shop.json", import.meta.url);
 export const shop = JSON.parse(
-  readFileSync(new URL("../../data/shop.json", import.meta.url), "utf8"),
+  readFileSync(existsSync(repoShop) ? repoShop : bundleShop, "utf8"),
 ) as {
   brand: { persona: string };
   voice: {
