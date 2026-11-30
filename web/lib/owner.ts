@@ -352,8 +352,10 @@ export async function handleText(said: string, base: string): Promise<string> {
   }
 
   // the rest talk about one item: drop the owner words, resolve what is left
-  const wantsPrice = any(tokens, PRICE) || any(tokens, RUPEES);
   const isStockIn = any(tokens, STOCK_IN);
+  // "ponni rice kilo 72": a per-kilo price even without "vilai" or "rupees"
+  const kiloPrice = !isStockIn && tokens.includes("kilo") && tokens.some((t) => /^\d/.test(t));
+  const wantsPrice = any(tokens, PRICE) || any(tokens, RUPEES) || kiloPrice;
   const isAsk = any(tokens, ASK);
   if (!(wantsPrice || isStockIn || isAsk)) return R.unknown;
   const itemText = tokens.filter((t) => !MARKERS.some((s) => s.has(t))).join(" ");

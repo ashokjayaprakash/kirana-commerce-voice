@@ -95,10 +95,14 @@ export default function Console(p: ConsoleProps) {
               <Pipeline stage={p.strip.stage} />
               <div className="scr-body">
                 {p.alert}
-                {p.card}
-                <span className="kicker">{p.listTitle}</span>
-                {p.list}
-                {p.actions}
+                {/* small screen: an answer card replaces the list until the next command */}
+                {p.card ?? (
+                  <>
+                    <span className="kicker">{p.listTitle}</span>
+                    {p.list}
+                    {p.actions}
+                  </>
+                )}
               </div>
               {Total}
               <div className={`caption m-${p.strip.mode}`}>
