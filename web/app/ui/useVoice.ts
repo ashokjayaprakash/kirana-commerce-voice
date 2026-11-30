@@ -13,12 +13,14 @@ const LIVE: VoiceState[] = ["listening", "thinking", "speaking"];
  */
 export function useVoice(mode: "counter" | "owner" = "counter") {
   const [state, setState] = useState<VoiceState>("off");
+  const [lang, setLang] = useState("");
   const room = useRef<Room | null>(null);
 
   const stop = useCallback(async () => {
     const r = room.current;
     room.current = null;
     setState("off");
+    setLang("");
     try { await r?.disconnect(); } catch {}
   }, []);
 
@@ -33,6 +35,7 @@ export function useVoice(mode: "counter" | "owner" = "counter") {
       let seenAgentState = false;
 
       const fromAttrs = (attrs: Record<string, string>) => {
+        if (attrs["kirana.lang"]) setLang(attrs["kirana.lang"]);
         const s = attrs["lk.agent.state"];
         if (!s) return;
         seenAgentState = true;
@@ -57,6 +60,7 @@ export function useVoice(mode: "counter" | "owner" = "counter") {
         if (room.current === r) {
           room.current = null;
           setState("off");
+          setLang("");
         }
       });
 
@@ -81,5 +85,5 @@ export function useVoice(mode: "counter" | "owner" = "counter") {
     document.querySelectorAll("audio[data-voice=agent]").forEach((el) => el.remove());
   }, []);
 
-  return { state, on: LIVE.includes(state) || state === "connecting", toggle, stop };
+  return { state, lang, on: LIVE.includes(state) || state === "connecting", toggle, stop };
 }

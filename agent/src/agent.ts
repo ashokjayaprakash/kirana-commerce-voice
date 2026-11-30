@@ -2,9 +2,11 @@ import { defineAgent, llm, voice, type JobContext } from "@livekit/agents";
 import { z } from "zod";
 import { api, postReply } from "./api.js";
 import { shop } from "./config.js";
+import * as sarvam from "@livekit/agents-plugin-sarvam";
+import { LanguageBase } from "./language.js";
 import { buildModels } from "./models.js";
 
-const instructions = `${shop.brand.persona}
+const toolRules = `${shop.brand.counterPersona}
 
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
 - one match in stock: call add_to_bill with its sku and qty (1 unless the shopper says a count; qty is a count, never a size).
@@ -13,6 +15,9 @@ Tools: for any item the shopper names or asks about, call check_stock first (nev
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
 Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters.`;
+
+/** Counter prompt: the shared rules plus the reply rule of the current base language. */
+const counterInstructions = (lang: string) => `${toolRules}\n${shop.voice.languages[lang].reply} Answer in the language and mixing the shopper uses.`;
 
 const tools: llm.ToolContextLike = {
   check_stock: llm.tool({
@@ -121,7 +126,7 @@ const ownerTools: llm.ToolContextLike = {
 class CounterAgent extends voice.Agent {
   protected replyPath = "/api/counter/reply";
 
-  constructor(opts: { instructions: string; tools: llm.ToolContextLike } = { instructions, tools }) {
+  constructor(opts: { instructions: string; tools: llm.ToolContextLike } = { instructions: counterInstructions(shop.voice.language), tools }) {
     super(opts);
   }
 
@@ -161,10 +166,26 @@ class OwnerAgent extends CounterAgent {
   }
 }
 
+/** Counter only: each final transcript carries the detected language; the sticky base drives the voice, the prompt and the page tag. */
+function followShopperLanguage(session: voice.AgentSession, agent: voice.Agent, tts: sarvam.TTS, me?: { setAttributes: (a: Record<string, string>) => Promise<void> }) {
+  const lang = new LanguageBase(Object.keys(shop.voice.languages), shop.voice.language);
+  const publish = () => void me?.setAttributes({ "kirana.lang": lang.base }).catch(() => {});
+  publish();
+  session.on(voice.AgentSessionEventTypes.UserInputTranscribed, (ev) => {
+    if (!ev.isFinal) return;
+    const before = lang.base;
+    if (lang.observe(ev.language) === before) return;
+    tts.updateOptions({ targetLanguageCode: lang.base as sarvam.TTSLanguages, speaker: shop.voice.languages[lang.base].speaker });
+    void agent.updateInstructions(counterInstructions(lang.base));
+    publish();
+  });
+}
+
 export default defineAgent({
   entry: async (ctx: JobContext) => {
     await ctx.connect();
-    const m = buildModels();
+    const owner = (ctx.room.name ?? ctx.job.room?.name ?? "").startsWith("owner-");
+    const m = buildModels(owner);
     const session = new voice.AgentSession({
       stt: m.stt,
       llm: m.llm,
@@ -175,9 +196,10 @@ export default defineAgent({
         interruption: { minDuration: shop.voice.turn.interruptMinMs, minWords: shop.voice.turn.interruptMinWords },
       },
     });
-    const owner = (ctx.room.name ?? ctx.job.room?.name ?? "").startsWith("owner-");
     const greeting = owner ? (shop.voice.ownerGreeting ?? "Vanakkam anna. Enna paakkanum?") : shop.voice.greeting;
-    await session.start({ agent: owner ? new OwnerAgent() : new CounterAgent(), room: ctx.room });
+    const agent = owner ? new OwnerAgent() : new CounterAgent();
+    await session.start({ agent, room: ctx.room });
+    if (!owner) followShopperLanguage(session, agent, m.tts, ctx.room.localParticipant);
     session.say(greeting);
     postReply("agent", greeting, owner ? "/api/owner/reply" : "/api/counter/reply");
   },

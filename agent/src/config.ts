@@ -6,10 +6,11 @@ const bundleShop = new URL("../data/shop.json", import.meta.url);
 export const shop = JSON.parse(
   readFileSync(existsSync(repoShop) ? repoShop : bundleShop, "utf8"),
 ) as {
-  brand: { persona: string };
+  brand: { persona: string; counterPersona: string };
   voice: {
     language: string;
     greeting: string;
+    languages: Record<string, { name: string; speaker: string; reply: string }>;
     ownerGreeting?: string;
     goodbye: string;
     llmTemperature: number;
