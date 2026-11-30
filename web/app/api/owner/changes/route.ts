@@ -1,7 +1,6 @@
 import { ensureDb } from "@/lib/ensure-db";
 import { addRestock, addStock, getChanges, getPhase, setPrice } from "@/lib/owner";
-import { resolveItem } from "@/lib/resolve";
-import { sql } from "@/lib/db";
+import { findProduct } from "@/lib/resolve";
 import { denied } from "../../counter/_util";
 
 export const dynamic = "force-dynamic";
@@ -16,19 +15,14 @@ export async function POST(req: Request) {
   try {
     let sku = b.sku ? String(b.sku) : "";
     if (b.kind === "stock" || b.kind === "price") {
-      if (sku && !(await sql`select 1 from products where sku = ${sku}`).length) sku = "";
-      if (!sku) {
-        const item = String(b.item ?? "").trim();
-        if (!item) return Response.json({ error: "Give an item name" }, { status: 400 });
-        const r = await resolveItem(item, { anyStock: true });
-        if (r.matches.length === 0) return Response.json({ error: `No item found for ${item}` });
-        if (r.matches.length > 1)
-          return Response.json({
-            ask: "Several matches: read the options to the owner, ask which one, then call again with the full title",
-            matches: r.matches.map((m) => ({ sku: m.sku, title: m.title, stock: m.stock, price: m.price })),
-          });
-        sku = r.matches[0].sku;
-      }
+      const f = await findProduct(b, { anyStock: true });
+      if (f.kind === "none") return Response.json(f.item ? { error: `No item found for ${f.item}` } : { error: "Give an item name" }, f.item ? undefined : { status: 400 });
+      if (f.kind === "many")
+        return Response.json({
+          ask: "Several matches: read the options to the owner, ask which one, then call again with the full title",
+          matches: f.matches.map((m) => ({ sku: m.sku, title: m.title, stock: m.stock, price: m.price })),
+        });
+      if (f.kind === "one") sku = f.match.sku;
     }
     if (b.kind === "stock") await addStock(sku, Math.round(Number(b.qty)));
     else if (b.kind === "price") await setPrice(sku, Number(b.price));

@@ -98,3 +98,25 @@ export async function nearMatches(text: string): Promise<Match[]> {
     .slice(0, MAX_OPTIONS)
     .map((x) => ({ sku: x.r.sku, title: x.r.title, price: x.r.price, stock: x.r.stock, unit: x.r.unit }));
 }
+
+export type Found =
+  | { kind: "one"; match: Match }
+  | { kind: "many"; matches: Match[] }
+  | { kind: "out"; item: Match; substitute?: Match }
+  | { kind: "none"; item: string };
+
+/** The one name -> product rule for tools: use sku only if it exists, else resolve the spoken name (shopper rules, or owner rules with anyStock). */
+export async function findProduct(b: { sku?: unknown; item?: unknown }, opts: { anyStock?: boolean } = {}): Promise<Found> {
+  const sku = b.sku ? String(b.sku) : "";
+  if (sku) {
+    const [p] = await sql`select sku, title, price::float as price, stock, unit from products where sku = ${sku}`;
+    if (p) return { kind: "one", match: p as Match };
+  }
+  const item = String(b.item ?? "").trim();
+  if (!item) return { kind: "none", item };
+  const r = await resolveItem(item, opts);
+  if (r.outOfStock) return { kind: "out", item: r.outOfStock, substitute: r.substitute };
+  if (r.matches.length === 0) return { kind: "none", item };
+  if (r.matches.length > 1) return { kind: "many", matches: r.matches };
+  return { kind: "one", match: r.matches[0] };
+}

@@ -594,6 +594,35 @@ if float(b.get("total", -1)) != float('"$MARIE_PRICE"') or len(b.get("lines", []
     err = str(b)
 '
 
+# 49e. bill/lines resolves item names on the server (the LLM guesses sku codes)
+post /api/counter/reset "{}"
+post /api/counter/bill/lines '{"item":"Pillsbury Chakki atta 5 kg","qty":2,"mode":"add"}'
+check "49e item name adds 2 Pillsbury" '
+if len(d.get("lines", [])) != 1 or d["lines"][0]["qty"] != 2 or d.get("total") != 2 * d["lines"][0]["unitPrice"]:
+    err = str(d)
+'
+post /api/counter/bill/lines '{"sku":"PILLSBURY_CHAKKI_ATTA","item":"pillsbury atta","qty":1,"mode":"add"}'
+check "49f bad sku falls back to the name, qty 3" '
+if len(d.get("lines", [])) != 1 or d["lines"][0]["qty"] != 3:
+    err = str(d)
+'
+post /api/counter/bill/lines '{"item":"aashirvaad atta","qty":1,"mode":"add"}'
+check "49g out of stock item returns error with Pillsbury substitute" '
+if "not available" not in d.get("error", "") or "pillsbury" not in d.get("substitute", {}).get("title", "").lower():
+    err = str(d)
+'
+
+# 49h. owner undo by item name (no ids)
+post /api/owner/reset "{}"
+post /api/owner/changes '{"kind":"stock","item":"pillsbury atta","qty":5}'
+post /api/owner/changes '{"kind":"stock","item":"marie biscuit","qty":3}'
+post /api/owner/undo '{"item":"pillsbury atta"}'
+check "49h owner undo by item removes only that draft line" '
+t = [c["title"].lower() for c in d.get("changes", [])]
+if len(t) != 1 or "marie" not in t[0] or "pillsbury" not in str(d.get("removed", {})).lower():
+    err = str(d)
+'
+
 # 50. leave the shop clean
 post /api/counter/reset "{}"
 post /api/owner/reset "{}"

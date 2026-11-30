@@ -1,7 +1,7 @@
 // Owner mode: draft changes, answer cards, and the deterministic typed path. No LLM.
 import { sql } from "./db";
 import { missedCounts, missedReport } from "./missed";
-import { resolveItem } from "./resolve";
+import { findProduct, resolveItem } from "./resolve";
 import { approve as approveRun, getRun, spentInPeriod, startRun } from "./restock/engine";
 import { daysLeft } from "./restock/decide";
 import { getSettings } from "./restock/settings";
@@ -251,11 +251,17 @@ export async function addRestock(base: string): Promise<Change | null> {
   return toChange((await rawChanges()).find((c: any) => c.id === r.id));
 }
 
-/** Removes the draft line (or the last one). Returns it, or null when nothing was there. */
-export async function undo(id?: number): Promise<Change | null> {
+/** Removes the latest draft line whose title matches the spoken item (or the last line when none is given). Returns it, or null. */
+export async function undo(item?: string): Promise<Change | null> {
   await clearCard();
   const rows = await rawChanges();
-  const row = id ? rows.find((r: any) => r.id === id) : rows[rows.length - 1];
+  let row: any = rows[rows.length - 1];
+  if (item) {
+    const f = await findProduct({ item }, { anyStock: true });
+    const hit = (r: any) =>
+      f.kind === "one" ? r.sku === f.match.sku : f.kind === "many" ? f.matches.some((m) => m.sku === r.sku) : false;
+    row = [...rows].reverse().find(hit);
+  }
   if (!row) return null;
   await sql`delete from owner_changes where id = ${row.id}`;
   return toChange(row);

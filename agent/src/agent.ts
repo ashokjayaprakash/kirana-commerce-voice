@@ -9,13 +9,12 @@ import { buildModels } from "./models.js";
 const toolRules = `${shop.brand.counterPersona}
 
 Tools: for any item the shopper names or asks about, call check_stock first (never guess stock or price).
-- one clear match in stock: call add_to_bill at once with its sku and qty (1 unless the shopper says a count; qty is a count, never a size), then confirm briefly with the new total from the tool result ("Marie biscuits போட்டுட்டேன், total ₹40"). Never ask "add pannatuma / add kar doon?" for a clear available item.
+- one clear match in stock: call add_to_bill at once with its exact product title (from the Catalog facts note or the check_stock result) and qty (1 unless the shopper says a count; qty is a count, never a size), then confirm briefly with the new total from the tool result ("Marie biscuits போட்டுட்டேன், total ₹40"). Never ask "add pannatuma / add kar doon?" for a clear available item.
 - many matches: read the options with prices and ask which one. Add nothing yet.
 - none / out of stock: say it is not available, offer the substitute with its price if there is one, and add the substitute only after the shopper says yes. Never log anything yourself: check_stock logs missed asks automatically. When the result says notStocked, just say the shop does not carry it.
 - nearMatches in the result: the item was not matched exactly. Read the nearMatches with prices and ask which one the shopper means, then call check_stock again with the exact title.
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment. If show_bill_qr returns an error, say the bill is empty and ask what they want.
-- Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
-Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Reply in one short sentence, about 12 words at most, key number first. Never tell the shopper a stock count or how many are left, in any language: say only that it is available, with its price ("Chakra Gold tea 250 g, ₹150"); if out of stock say it is not available and offer the substitute. Bill status: give only the total and item count; the total comes only from the "Current bill" note or a tool result, never invent it. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
+If add_to_bill or update_line returns an error or ask, say exactly that briefly (e.g. "Pillsbury kidaikkala, edhu venum?") and offer the substitute or options it names; never say "some problem". Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Reply in one short sentence, about 12 words at most, key number first. Never tell the shopper a stock count or how many are left, in any language: say only that it is available, with its price ("Chakra Gold tea 250 g, ₹150"); if out of stock say it is not available and offer the substitute. Bill status: give only the total and item count; the total comes only from the "Current bill" note or a tool result, never invent it. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
 
 /** Counter prompt: the shared rules plus the reply rule of the current base language. */
 const counterInstructions = (lang: string) => `${toolRules}\n${shop.voice.languages[lang].reply} Answer in the language and mixing the shopper uses.`;
@@ -27,14 +26,14 @@ const tools: llm.ToolContextLike = {
     execute: async ({ item }) => api("GET", `/api/counter/stock?q=${encodeURIComponent(item)}`),
   }),
   add_to_bill: llm.tool({
-    description: "Add an item to the bill (sets the line quantity).",
-    parameters: z.object({ sku: z.string(), qty: z.number().int().min(1) }),
-    execute: async ({ sku, qty }) => api("POST", "/api/counter/bill/lines", { sku, qty }),
+    description: "Add qty of an item to the bill (adds to an existing line). item is the exact product title.",
+    parameters: z.object({ item: z.string(), qty: z.number().int().min(1) }),
+    execute: async ({ item, qty }) => api("POST", "/api/counter/bill/lines", { item, qty, mode: "add" }),
   }),
   update_line: llm.tool({
-    description: "Change a bill line's quantity; qty 0 removes it.",
-    parameters: z.object({ sku: z.string(), qty: z.number().int().min(0) }),
-    execute: async ({ sku, qty }) => api("POST", "/api/counter/bill/lines", { sku, qty }),
+    description: "Set a bill line's quantity; qty 0 removes it. item is the exact product title.",
+    parameters: z.object({ item: z.string(), qty: z.number().int().min(0) }),
+    execute: async ({ item, qty }) => api("POST", "/api/counter/bill/lines", { item, qty, mode: "set" }),
   }),
   get_bill: llm.tool({
     description: "Show the bill and its total.",
@@ -43,15 +42,6 @@ const tools: llm.ToolContextLike = {
   show_bill_qr: llm.tool({
     description: "The shopper asked for the bill: show the UPI QR on the counter. The customer pays on the page.",
     execute: async () => api("POST", "/api/counter/checkout"),
-  }),
-  start_restock: llm.tool({
-    description: "Owner asked to restock: start a restock run with the distributors.",
-    execute: async () => api("POST", "/api/merchant/restock"),
-  }),
-  approve_restock: llm.tool({
-    description: "Owner approved the proposed restock run.",
-    parameters: z.object({ runId: z.string() }),
-    execute: async ({ runId }) => api("POST", `/api/merchant/restock/${encodeURIComponent(runId)}/approve`),
   }),
 };
 
@@ -96,9 +86,9 @@ const ownerTools: llm.ToolContextLike = {
     execute: async ({ item, price }) => api("POST", "/api/owner/changes", { kind: "price", item, price }),
   }),
   undo_change: llm.tool({
-    description: "Remove a draft line by id, or the last one.",
-    parameters: z.object({ id: z.number().int().optional() }),
-    execute: async ({ id }) => api("POST", "/api/owner/undo", id === undefined ? {} : { id }),
+    description: "Remove the latest draft line for an item by its name, or the last draft line when no item is given.",
+    parameters: z.object({ item: z.string().optional() }),
+    execute: async ({ item }) => api("POST", "/api/owner/undo", item ? { item } : {}),
   }),
   restock: llm.tool({
     description: "Start a restock run with the distributors and add it to the draft.",

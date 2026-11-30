@@ -9,6 +9,8 @@ export async function POST(req: Request) {
   if (d) return d;
   await ensureDb();
   const b = await req.json().catch(() => ({}));
-  const removed = await undo(b?.id ? Number(b.id) : undefined);
+  const item = String(b?.item ?? "").trim();
+  const removed = await undo(item || undefined);
+  if (!removed && item) return Response.json({ error: `No draft change for ${item}`, changes: await getChanges(), phase: await getPhase() });
   return Response.json({ removed, changes: await getChanges(), phase: await getPhase() });
 }
