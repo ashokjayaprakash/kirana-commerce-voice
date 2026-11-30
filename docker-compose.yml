@@ -5,7 +5,7 @@ services:
       POSTGRES_USER: kirana
       POSTGRES_PASSWORD: kirana
       POSTGRES_DB: kirana
-    ports: ["5432:5432"]
+    ports: ["${POSTGRES_PORT:-5433}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kirana -d kirana"]

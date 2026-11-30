@@ -2,7 +2,6 @@
 FROM node:24-alpine
 RUN corepack enable
 WORKDIR /app
-ENV NODE_ENV=development
 COPY package.json pnpm-workspace.yaml ./
 COPY web/package.json web/
 COPY agent/package.json agent/
