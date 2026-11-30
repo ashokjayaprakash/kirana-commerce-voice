@@ -653,6 +653,102 @@
           "avgDailySales": 1
         }
       ]
+    },
+    {
+      "title": "Idhayam gingelly oil 1 L",
+      "handle": "idhayam-gingelly-oil-1-l",
+      "description": "Idhayam gingelly (nallennai) oil, 1 L.",
+      "category": "Oil",
+      "option": "Pack size",
+      "aliases": [
+        "நல்லெண்ணெய்",
+        "nallennai",
+        "Idhayam",
+        "gingelly oil"
+      ],
+      "group": "gingelly-oil",
+      "variants": [
+        {
+          "title": "1 L",
+          "sku": "IDHAYAM_GINGELLY_OIL_1_L",
+          "price": 255,
+          "stock": 12,
+          "avgDailySales": 1,
+          "salesShare": 0.5,
+          "reorderQty": 6,
+          "purchaseUnit": "bottle",
+          "purchasePrices": [
+            235,
+            238,
+            235
+          ],
+          "lostSalesThisWeek": 0
+        }
+      ]
+    },
+    {
+      "title": "Moong dal 1 kg",
+      "handle": "moong-dal-1-kg",
+      "description": "Split yellow moong dal (paasi paruppu), 1 kg.",
+      "category": "Dal",
+      "option": "Pack size",
+      "aliases": [
+        "பாசிப்பருப்பு",
+        "paasi paruppu",
+        "Sampann",
+        "moong dal"
+      ],
+      "group": "moong-dal",
+      "variants": [
+        {
+          "title": "1 kg",
+          "sku": "MOONG_DAL_1_KG",
+          "price": 150,
+          "stock": 15,
+          "avgDailySales": 2,
+          "salesShare": 0.6,
+          "reorderQty": 10,
+          "purchaseUnit": "pack",
+          "purchasePrices": [
+            135,
+            137,
+            135
+          ],
+          "lostSalesThisWeek": 0
+        }
+      ]
+    },
+    {
+      "title": "Jaggery 500 g",
+      "handle": "jaggery-500-g",
+      "description": "Nattu sakkarai (vellam) jaggery block, 500 g.",
+      "category": "Staples",
+      "option": "Pack size",
+      "aliases": [
+        "வெல்லம்",
+        "vellam",
+        "Nattu sakkarai",
+        "jaggery"
+      ],
+      "group": "jaggery",
+      "variants": [
+        {
+          "title": "500 g",
+          "sku": "JAGGERY_500_G",
+          "price": 60,
+          "stock": 20,
+          "avgDailySales": 1,
+          "salesShare": 0.4,
+          "reorderQty": 10,
+          "purchaseUnit": "pack",
+          "purchasePrices": [
+            50,
+            52,
+            50
+          ],
+          "lostSalesThisWeek": 0
+        }
+      ]
     }
   ]
 }
