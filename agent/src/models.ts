@@ -35,11 +35,12 @@ class HandsFreeSTT extends sarvam.STT {
   }
 }
 
-export const buildModels = () => ({
+/** Counter listens with auto-detect ("unknown") so mixed speech is heard as said; the owner stays on the shop language. */
+export const buildModels = (owner = false) => ({
   stt: new HandsFreeSTT({
     apiKey: sarvamKey,
     model: sarvamStt as "saaras:v3",
-    languageCode: shop.voice.language as sarvam.STTV3Languages,
+    languageCode: (owner ? shop.voice.language : "unknown") as sarvam.STTV3Languages,
     // translit: Latin script, so words match catalog aliases.
     mode: "translit",
     flushSignal: true, // Sarvam's own VAD ends the turn: hands-free

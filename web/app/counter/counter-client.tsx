@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Console, { type Bubble } from "../ui/Console";
 import { AlertBar, DoneOverlay, Empty, Lines, type LineItem } from "../ui/parts";
+import { shop } from "../../lib/shop";
 import { inr } from "../ui/prefs";
 import { useStrip } from "../ui/VoiceStrip";
 import { useVoice } from "../ui/useVoice";
@@ -120,7 +121,7 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
   return (
     <Console
       title={storeName}
-      badge="TA · EN"
+      badge={voice.lang && voice.lang in shop.voice.languages ? `${shop.voice.languages[voice.lang as keyof typeof shop.voice.languages].name} · auto` : "TA · EN"}
       strip={strip}
       voiceOn={voice.on}
       onMic={voice.toggle}
