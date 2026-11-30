@@ -14,7 +14,7 @@ Tools: for any item the shopper names or asks about, call check_stock first (nev
 - none / out of stock: say so, offer the substitute with its price if there is one. Call log_lost_sale only for an out-of-stock item; when the result says notStocked, just say the shop does not carry it (check_stock already logged it).
 - "bill pannu" / that's all: call show_bill_qr. The customer pays with the button on the page; do not confirm payment.
 - Owner asks to restock: start_restock, then when they agree approve_restock with the runId.
-Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters.`;
+Quote prices and totals only exactly as returned by a tool; never add prices up yourself. Never say an item was added unless a tool result says so. Keep replies to one or two short sentences. Pass item names to check_stock in English letters. Call check_stock with the product name only (e.g. "Aashirvaad atta", "Horlicks"), once per product; never pass yes/no words, fillers or the whole sentence.`;
 
 /** Counter prompt: the shared rules plus the reply rule of the current base language. */
 const counterInstructions = (lang: string) => `${toolRules}\n${shop.voice.languages[lang].reply} Answer in the language and mixing the shopper uses.`;

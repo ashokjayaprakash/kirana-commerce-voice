@@ -36,3 +36,13 @@ export const itemTokens = (tokens: string[]) =>
 
 export const fill = (tpl: string, vars: Record<string, string | number>) =>
   tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+
+/** Spoken-spelling tolerant form of a token: w->v, ph->f, aa->a, ee->i, oo->u, repeated letters collapsed. */
+export const normalise = (t: string) =>
+  t.toLowerCase().replace(/w/g, "v").replace(/ph/g, "f").replace(/aa/g, "a").replace(/ee/g, "i").replace(/oo/g, "u").replace(/([a-z])\1+/g, "$1");
+
+/** True when the text names something: an item token of 3+ letters (normalised) that is not a yes/no/filler/remove/bill word. */
+export function hasItemWord(text: string): boolean {
+  const bill = (t: string) => BILL.some((w) => w.split(/\s+/).includes(t));
+  return itemTokens(tokenize(text)).some((t) => normalise(t).length >= 3 && !bill(t));
+}

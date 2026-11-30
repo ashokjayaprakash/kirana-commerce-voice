@@ -2,7 +2,7 @@ import { getBill, startCheckout, payBill, addLine, setLine, lostSale } from "@/l
 import { resolveItem, type Match } from "@/lib/resolve";
 import { upiFor } from "@/lib/upi";
 import { shop } from "@/lib/shop";
-import { fill, hasBillWord, isFiller, isPayWord, isRemove, isYes, itemTokens, tokenize } from "@/lib/words";
+import { fill, hasBillWord, hasItemWord, isFiller, isPayWord, isRemove, isYes, itemTokens, tokenize } from "@/lib/words";
 import { denied, say, getSetting, putSetting, clearSetting } from "../_util";
 
 type Pending =
@@ -109,7 +109,7 @@ async function handle(said: string, origin: string): Promise<{ reply: string; lo
       }
       return { reply: `${r.outOfStock.title} இப்போ stock இல்லங்க.` };
     }
-    if (r.resolution === "none") {
+    if (r.resolution === "none" && hasItemWord(said)) {
       await lostSale(said, null, r.qty);
       return { reply: fill(R.notStocked, { item: itemTokens(tokens).join(" ") }) };
     }

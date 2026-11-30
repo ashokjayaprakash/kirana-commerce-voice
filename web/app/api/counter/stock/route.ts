@@ -1,5 +1,6 @@
 import { lostSale } from "@/lib/bill";
 import { resolveItem } from "@/lib/resolve";
+import { hasItemWord } from "@/lib/words";
 import { denied } from "../_util";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +11,11 @@ export async function GET(req: Request) {
   if (d) return d;
   const q = new URL(req.url).searchParams.get("q") ?? "";
   const { resolution, matches, substitute, outOfStock, qty } = await resolveItem(q);
-  if (resolution === "none" && !outOfStock && q.trim() && itemTokensOf(q)) {
+  if (resolution === "none" && !outOfStock && q.trim() && hasItemWord(q)) {
     await lostSale(q, null, qty);
     return Response.json({ resolution, matches, substitute, notStocked: true });
   }
   return Response.json({ resolution, matches, substitute });
 }
 
-import { itemTokens, tokenize } from "@/lib/words";
-const itemTokensOf = (q: string) => itemTokens(tokenize(q)).length > 0;
+

@@ -33,6 +33,10 @@
     "yesWords": [
       "aamaa",
       "aama",
+      "aame",
+      "haan",
+      "ha",
+      "ji",
       "sari",
       "seri",
       "yes",
@@ -52,6 +56,7 @@
     "removeWords": [
       "venaam",
       "vendam",
+      "illa",
       "remove",
       "cancel"
     ],

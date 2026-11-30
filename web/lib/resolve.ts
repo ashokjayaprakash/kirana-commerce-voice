@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { itemTokens, parseQty, tokenize } from "./words";
+import { itemTokens, normalise, parseQty, tokenize } from "./words";
 
 export type Match = { sku: string; title: string; price: number; stock: number; unit: string | null };
 export type Resolution = {
@@ -43,13 +43,13 @@ function tokenScore(q: string, words: string[]) {
 export async function resolveItem(text: string, opts: { anyStock?: boolean } = {}): Promise<Resolution> {
   const tokens = tokenize(text);
   const qty = parseQty(tokens);
-  const q = itemTokens(tokens);
+  const q = itemTokens(tokens).map(normalise).filter((t) => t.length >= 3);
   if (!q.length) return { resolution: "none", matches: [], qty };
 
   const rows = await sql`select sku, title, group_name, price::float as price, stock, unit, aliases from products`;
   const scored = rows
     .map((r) => {
-      const words = [r.title, ...(r.aliases as string[])].flatMap((s) => tokenize(s));
+      const words = [r.title, ...(r.aliases as string[])].flatMap((s) => tokenize(s)).map(normalise);
       const score = q.reduce((s, t) => s + tokenScore(t, words), 0) / q.length;
       return { r, score };
     })

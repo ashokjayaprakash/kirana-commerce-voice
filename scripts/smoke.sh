@@ -250,6 +250,27 @@ else
   fail "24b out-of-stock ask adds 1 to missed" "$MISS_BEFORE -> $MISS_AFTER"
 fi
 
+# 24c. spoken spelling counts under Aashirvaad; a bare "aame" logs nothing
+get /api/browse
+NS_BEFORE="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
+SP_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+post /api/counter/text '{"text":"aashirwad aata"}'
+SP_AFTER="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
+NS_AFTER="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
+if [ "$((${SP_AFTER:-0} - ${SP_BEFORE:-0}))" = "1" ] && [ "$NS_BEFORE" = "$NS_AFTER" ]; then
+  pass "24c aashirwad aata counts under Aashirvaad $SP_BEFORE -> $SP_AFTER, notStocked unchanged"
+else
+  fail "24c aashirwad aata counts under Aashirvaad" "$SP_BEFORE -> $SP_AFTER, notStocked $NS_BEFORE -> $NS_AFTER"
+fi
+post /api/counter/text '{"text":"aame"}'
+get /api/browse
+NS_AFTER2="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
+if [ "$NS_AFTER2" = "$NS_AFTER" ]; then
+  pass "24d aame logs no missed row"
+else
+  fail "24d aame logs no missed row" "$NS_AFTER -> $NS_AFTER2"
+fi
+
 # 24. out of stock -> substitute, "seri" adds it
 post /api/counter/text '{"text":"oru Aashirvaad atta"}'
 OOS_OFFER=no; grep -q Pillsbury "$TMP" && OOS_OFFER=yes
