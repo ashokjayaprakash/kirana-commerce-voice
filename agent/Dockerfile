@@ -5,7 +5,8 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml ./
 COPY web/package.json web/
 COPY agent/package.json agent/
-RUN pnpm install --no-frozen-lockfile --filter agent...
+# local-inference build script is not needed; pnpm exits 1 on ignored builds
+RUN pnpm install --no-frozen-lockfile --filter agent... ; test -x agent/node_modules/.bin/tsx
 COPY data data
 COPY agent agent
 WORKDIR /app/agent
