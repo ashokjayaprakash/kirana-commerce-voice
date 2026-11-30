@@ -1,7 +1,5 @@
 # Kirana Commerce Voice: implementation plan
 
-Hackathon Round 2 build. Deadline **30 Nov 2026, 11:59 pm IST** (submit by evening). Started 30 Nov, 12:55 IST.
-
 A Tamil-English voice counter for a kirana shop (AJ Stores, Chennai): the shopper speaks items, the bill builds
 and is read back, "bill pannu" shows a UPI QR, "paid" saves the sale and reduces stock, low stock triggers a spoken
 alert, and a merchant agent restocks from two distributor agents over A2A with a spending limit.
@@ -35,7 +33,7 @@ New code is written here from scratch; small data files and prompts in `data/` a
    key shows "key not set" and nothing crashes. The typed counter input works with no keys (deterministic path).
 2. **Write new code.** Read the reference to learn behaviour; do not copy whole files. No Medusa, no UCP/ACP/OAuth.
 3. **Smallest thing that works.** Happy-path sanity check only; no test suites, no edge-case tests.
-4. **Never read, print or commit secrets.** Do not open any `.env*` file or `HACKATHON. md` in the reference repo.
+4. **Never read, print or commit secrets.** Do not open any `.env*` file in the reference repo.
    Keys come only from env vars named in `.env.example`.
 5. **Commit after every working step** with a clear message (`T2: pay saves sale and reduces stock`). Stay on your
    task branch in your worktree; the orchestrator merges.

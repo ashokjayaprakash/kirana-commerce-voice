@@ -6,7 +6,7 @@ update themselves.
 - **Pitch deck:** [Google Slides](https://docs.google.com/presentation/d/1dBECL67kmLIkeX8s_zlYtzvTiKe5XVciwn7CXnsl6kA/edit?slide=id.p5#slide=id.p5) · [PDF](docs/pitch-deck.pdf)
 - **Demo video:** _YouTube link coming soon_ <!-- TODO: replace with the YouTube URL -->
 
-Theme: Livelihoods and small business · India Runs on Voice (Scaler x Wispr Flow).
+Theme: Livelihoods and small business.
 
 ## Why
 
@@ -152,7 +152,3 @@ scripts/  smoke.sh, deploy-agent.sh
 ```
 
 Plan, rules and API contract: [PLAN.md](PLAN.md), [AGENTS.md](AGENTS.md).
-
----
-
-Built during the hackathon (from 27 Nov 2026), by voice with Wispr Flow and Claude Code.
