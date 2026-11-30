@@ -13,6 +13,7 @@ type State = {
   bill: { id: number; status: string; lines: Line[]; total: number };
   upi?: { url: string; qrDataUrl: string };
   lowStock: Low[];
+  lastPaid: { id: number; total: number; paidAt: string } | null;
 };
 
 const post = (url: string, body?: unknown) =>
@@ -24,7 +25,7 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
   const [paid, setPaid] = useState<number | null>(null); // total of the bill that was just paid
   const [low, setLow] = useState<Low[]>([]);
   const since = useRef(0);
-  const checkout = useRef<{ id: number; total: number } | null>(null);
+  const seenPaid = useRef<number | null>(null); // latest paid bill id at page load, then the last one shown
   const paidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const voice = useVoice("counter");
@@ -41,19 +42,16 @@ export default function CounterClient({ storeName, upiVpa }: { storeName: string
         since.current = d.messages[d.messages.length - 1].id;
         setMsgs((m) => [...m, ...d.messages]);
       }
-      // A bill that was at checkout and is replaced by a fresh one has been paid.
-      const b = d.bill;
-      if (b.status === "checkout") checkout.current = { id: b.id, total: b.total };
-      else if (checkout.current && b.id !== checkout.current.id) {
-        setPaid(checkout.current.total);
+      // The paid overlay shows only when a new paid bill appears after the page loaded (cancel never triggers it).
+      const lp = d.lastPaid?.id ?? 0;
+      if (seenPaid.current === null) seenPaid.current = lp;
+      else if (d.lastPaid && lp > seenPaid.current) {
+        seenPaid.current = lp;
+        setPaid(d.lastPaid.total);
         setLow(d.lowStock);
-        checkout.current = null;
         if (paidTimer.current) clearTimeout(paidTimer.current);
         paidTimer.current = setTimeout(() => setPaid(null), 7000);
-      } else if (b.status === "open") {
-        checkout.current = null;
-        if (b.lines.length) setLow([]);
-      }
+      } else if (d.bill.status === "open" && d.bill.lines.length) setLow([]);
     } catch {}
   }, []);
 
