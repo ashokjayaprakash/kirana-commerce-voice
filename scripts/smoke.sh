@@ -5,6 +5,12 @@
 
 BASE="${1:-http://localhost:3000}"
 BASE="${BASE%/}"
+# CAN_AGE=1 only for a local run with the compose postgres up; SMOKE_NO_DB=1 forces it off (to test the remote path).
+CAN_AGE=0
+case "$BASE" in
+  *://localhost|*://localhost:*|*://127.0.0.1|*://127.0.0.1:*)
+    if [ -z "${SMOKE_NO_DB:-}" ] && docker compose ps postgres >/dev/null 2>&1; then CAN_AGE=1; fi ;;
+esac
 FAILS=0
 HTTP_CODE="000"
 TMP="$(mktemp)"
@@ -261,14 +267,16 @@ age_missed() {
 }
 
 # 24c. spoken spelling counts under Aashirvaad; a bare "aame" logs nothing
-age_missed
+if [ "$CAN_AGE" = 1 ]; then age_missed; fi
 get /api/browse
 NS_BEFORE="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
 SP_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
 post /api/counter/text '{"text":"aashirwad aata"}'
 SP_AFTER="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
 NS_AFTER="$(python3 -c "import json,sys;print(sum(r['n'] for r in json.load(open(sys.argv[1]))['missed']['notStocked']))" "$TMP")"
-if [ "$((${SP_AFTER:-0} - ${SP_BEFORE:-0}))" = "1" ] && [ "$NS_BEFORE" = "$NS_AFTER" ]; then
+if [ "$CAN_AGE" != 1 ]; then
+  skip "24c aashirwad aata counts under Aashirvaad" "needs local db to age missed asks"
+elif [ "$((${SP_AFTER:-0} - ${SP_BEFORE:-0}))" = "1" ] && [ "$NS_BEFORE" = "$NS_AFTER" ]; then
   pass "24c aashirwad aata counts under Aashirvaad $SP_BEFORE -> $SP_AFTER, notStocked unchanged"
 else
   fail "24c aashirwad aata counts under Aashirvaad" "$SP_BEFORE -> $SP_AFTER, notStocked $NS_BEFORE -> $NS_AFTER"
@@ -283,14 +291,16 @@ else
 fi
 
 # 24e. voice check_stock logs an out-of-stock ask once (a repeat within 3 minutes adds nothing)
-age_missed
+if [ "$CAN_AGE" = 1 ]; then age_missed; fi
 NS_E0="$(ns_total)"
 V_BEFORE="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
 get "/api/counter/stock?q=aashirvaad%20atta"
 V_AFTER1="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
 get "/api/counter/stock?q=aashirvaad%20atta"
 V_AFTER2="$(browse_val AASHIRVAAD_ATTA_5_KG missed)"
-if [ "$((${V_AFTER1:-0} - ${V_BEFORE:-0}))" = "1" ] && [ "$V_AFTER2" = "$V_AFTER1" ]; then
+if [ "$CAN_AGE" != 1 ]; then
+  skip "24e check_stock logs out-of-stock once" "needs local db to age missed asks"
+elif [ "$((${V_AFTER1:-0} - ${V_BEFORE:-0}))" = "1" ] && [ "$V_AFTER2" = "$V_AFTER1" ]; then
   pass "24e check_stock logs out-of-stock once $V_BEFORE -> $V_AFTER1 -> $V_AFTER2"
 else
   fail "24e check_stock logs out-of-stock once" "$V_BEFORE -> $V_AFTER1 -> $V_AFTER2"
