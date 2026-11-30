@@ -10,6 +10,7 @@ export const shop = JSON.parse(
   voice: {
     language: string;
     greeting: string;
+    ownerGreeting?: string;
     goodbye: string;
     llmTemperature: number;
     tts: { model: string; speaker: string; pace: number; temperature: number };
