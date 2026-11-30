@@ -31,8 +31,6 @@ const R = shop.voice.ownerReplies;
 const W = shop.voice.ownerWords;
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const r1 = (n: number) => Math.round(n * 10) / 10;
-/** Packs sold by weight show "kg"; everything else is a plain count. */
-const unitOf = (title: string) => (/\bkg\b/i.test(title) ? " kg" : "");
 
 async function getSetting<T>(key: string): Promise<T | null> {
   const [r] = await sql`select value from settings where key = ${key}`;
@@ -62,7 +60,7 @@ export function itemCard(p: any): Card {
   return {
     kind: "item",
     title: p.title,
-    big: unitOf(p.title) ? `${stock}${unitOf(p.title)}` : `${stock} left`,
+    big: stock <= 0 ? "Out of stock" : `${stock} in stock`,
     sub: `${Number.isFinite(days) ? `About ${r1(days)} days · ` : ""}${inr(Number(p.price))} each`,
     tag: tone === "bad" ? "Out of stock" : tone === "warn" ? "Running low" : "In stock",
     tone,
@@ -125,12 +123,11 @@ export async function itemCardFor(q: string): Promise<Card | null> {
 // ---------- changes ----------
 
 function toChange(r: any): Change {
-  const unit = unitOf(r.title);
   if (r.kind === "stock")
     return {
       id: r.id, kind: "stock", sku: r.sku, title: r.title, amount: 0,
-      label: `+${r.qty}${unit}`,
-      detail: `${r.stock_before}${unit} → ${Number(r.stock_before) + Number(r.qty)}${unit}`,
+      label: `+${r.qty}`,
+      detail: `${r.stock_before} → ${Number(r.stock_before) + Number(r.qty)} in stock`,
     };
   if (r.kind === "price")
     return {
@@ -199,12 +196,12 @@ export async function addStock(sku: string, qty: number, replace = false) {
 }
 
 /** Replaces any draft price line for the sku. */
-export async function setPrice(sku: string, price: number) {
+export async function setPrice(sku: string, price: number, perKgNote?: string) {
   await touch();
   const p = await product(sku);
   const [old] = await sql`select price_after from owner_changes where status = 'draft' and kind = 'price' and sku = ${sku}`;
   await sql`delete from owner_changes where status = 'draft' and kind = 'price' and sku = ${sku}`;
-  const note = old ? `Corrected from ${inr(old.price_after)}` : null;
+  const note = old ? `Corrected from ${inr(old.price_after)}` : perKgNote ?? null;
   await sql`insert into owner_changes (kind, sku, title, price_before, price_after, note)
     values ('price', ${sku}, ${p.title}, ${p.price}, ${price}, ${note})`;
   return { change: toChange((await rawChanges()).find((r: any) => r.sku === sku && r.kind === "price")), corrected: !!old };
@@ -371,9 +368,15 @@ export async function handleText(said: string, base: string): Promise<string> {
     return fill(R.stockAdded, { item: c.title, label: c.label });
   }
   if (wantsPrice && !isAsk) {
-    const n = numberIn(tokens.filter((t) => /^\d/.test(t)));
+    const n = numberIn(tokens.filter((t) => /^\d/.test(t)).reverse());
     if (n === null) return R.unknown;
-    const { change } = await setPrice(m.sku, n);
+    // "kilo 72" on a "5 kg" pack means per kg: price the pack at 5 x 72
+    const size = Number(/(\d+(?:\.\d+)?)\s*kg\b/i.exec(m.title)?.[1] ?? 0);
+    const perKg = size > 0 && tokens.includes("kilo");
+    const price = perKg ? n * size : n;
+    if (price < m.price * 0.5 || price > m.price * 2)
+      return fill(R.priceCheck, { item: m.title, current: inr(m.price), asked: inr(n) });
+    const { change } = await setPrice(m.sku, price, perKg ? `${inr(n)} a kilo` : undefined);
     return fill(R.priceSet, { item: change.title, label: change.label });
   }
   const [p] = await sql`select * from products where sku = ${m.sku}`;

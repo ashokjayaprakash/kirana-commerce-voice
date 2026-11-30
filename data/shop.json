@@ -140,6 +140,7 @@
       "saveFailed": "Save aagala: {error}",
       "cancelled": "Sari, thirumba maathalaam.",
       "noItem": "Entha item-nu puriyala, thirumbi sollunga",
+      "priceCheck": "{item} ippo {current}. {asked} sariya? Pack vilai sollunga.",
       "unknown": "Puriyala, thirumbi sollunga"
     }
   },
